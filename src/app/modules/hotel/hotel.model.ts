@@ -1,0 +1,158 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+import { Schema, model } from 'mongoose';
+import { IHotel } from './hotel.interface';
+import { HotelPolicySchema } from '../policy/policy.model';
+import { HotelAccessibilitySchema } from '../accessiblity/accessiblity.model';
+
+const ImageSchema = new Schema({
+  hotel_id: {
+    type: Schema.Types.ObjectId,
+    ref: 'Hotel',
+    required: true,
+  },
+  images: [
+    {
+      imageUrl: {
+        type: String,
+        required: true,
+      },
+    },
+  ],
+});
+//!
+
+const HotelSchema = new Schema<IHotel>(
+  {
+    hotelId: {
+      type: String,
+      required: true,
+    },
+    order: {
+      type: Number,
+    },
+    name: {
+      type: String,
+      required: true,
+    },
+    slag: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+    contact: {
+      type: String,
+      required: true,
+    },
+    email: {
+      type: String,
+      required: true,
+    },
+    address: {
+      type: String,
+      required: true,
+    },
+    subArea: {
+      type: [
+        {
+          //@ts-ignore
+          type: Schema.Types.ObjectId,
+          ref: 'Location',
+        },
+      ],
+      validate: {
+        validator: (subAreaArray: string | any[]) =>
+          subAreaArray && subAreaArray.length > 0,
+        message: 'At least one subArea is required.',
+      },
+    },
+
+    category: {
+      type: String,
+      required: true,
+    },
+    total_room: {
+      type: String,
+      required: true,
+    },
+    total_floor: {
+      type: String,
+      required: true,
+    },
+    construction_year: {
+      type: String,
+      required: true,
+    },
+    price: {
+      type: Number,
+      // required: true,
+    },
+    basePrice: {
+      type: Number,
+      // required: true,
+    },
+    discValue: {
+      type: Number,
+    },
+    description: {
+      type: String,
+      required: true,
+    },
+    level: {
+      type: String,
+      required: true,
+    },
+    logo: {
+      type: String,
+      required: true,
+    },
+
+    images: [
+      {
+        imageUrl: {
+          type: String,
+          // required: true,
+        },
+        orderBy: {
+          type: Number,
+          // required: true,
+        },
+      },
+    ],
+    rating: {
+      type: Number,
+    },
+    admin_commission: {
+      type: Number,
+    },
+    amenities: [],
+    facilities: [],
+    roomFacilities: [],
+    policies: [HotelPolicySchema],
+    accessibility: [HotelAccessibilitySchema],
+    // New field to store map location URL
+    locationSRC: {
+      type: String,
+      // required: true, // Set to `true` if the field is mandatory
+    },
+
+    // New field to store the hotel's status
+    status: {
+      type: Boolean,
+      default: true, // Default value set to `true`
+      // required: true, // Set to `true` if the field is mandatory
+    },
+    // isPublic: {
+    // type: Number,
+    // default: 1,
+    // },
+  },
+  {
+    timestamps: true,
+    toJSON: {
+      virtuals: true,
+    },
+  },
+);
+
+export const Hotel = model<IHotel>('Hotel', HotelSchema);
+export const HotelImage = model('HotelImage', ImageSchema);

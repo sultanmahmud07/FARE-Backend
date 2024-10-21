@@ -1,0 +1,31 @@
+// adminImports.ts
+
+export { RoomFacilityController } from '../global-room-facility/global-room-facility.controller';
+export { HotelFacilityController } from '../global-hotel-facility/global-hotel-facility.controller';
+export { validateRequest } from '../../middlewares/validateRequest';
+export { FacilityValidation } from '../global-hotel-facility/global-hotel-facility.validations';
+export { RoomFacilityValidation } from '../global-room-facility/global-room-facility.validations';
+export { FacilitiesValidation } from '../facilities/facilities.validations';
+export { FacilitiesController } from '../facilities/facilities.controller';
+export { HotelController } from '../hotel/hotel.controller';
+export { LocationController } from '../location/location.controller';
+export { LocationValidation } from '../location/location.validations';
+export { AuthController } from '../auth/auth.controller';
+export { UserController } from '../user/user.controller';
+export { AdminController } from './admin.controller';
+export { PopularLocationValidation } from '../popular-location/popular-location.validations';
+export { PopularLocationController } from '../popular-location/popular-location.controller';
+export { PromotionController } from '../promotion/promotion.controller';
+export { BookingController } from '../bookings/bookings.controller';
+export { BlogController } from '../bloog/blog.controller';
+export { AnalyticsController } from '../analytics/analytics.controller';
+export { CouponController } from '../coupon/coupon.controller';
+export { RoomController } from '../room/room.controller';
+export { ManagePropertyController } from '../manage-property/manage-property.controller';
+export { PolicyController } from '../policy/policy.controller';
+export { AdditionalRequestController } from '../additional-request/additional-request.controller';
+export { InformationController } from '../importants-information/importants-information.controller';
+export { AccessibilityController } from '../accessiblity/accessiblity.controller';
+export { ReviewController } from '../review-hotel/review-hotel.controller';
+export { FaqController } from '../FAQ/faq.controller';
+export { TransactionController } from '../payments/transaction.controller';

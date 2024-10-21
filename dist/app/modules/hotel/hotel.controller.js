@@ -1,0 +1,228 @@
+"use strict";
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.HotelController = void 0;
+const catchasync_1 = __importDefault(require("../../../shared/catchasync"));
+const sendResponse_1 = __importDefault(require("../../../shared/sendResponse"));
+const hotel_service_1 = require("./hotel.service");
+const pick_1 = __importDefault(require("../../../shared/pick"));
+const pagination_1 = __importDefault(require("../../../constants/pagination"));
+const hotel_constants_1 = require("./hotel.constants");
+const hotel_model_1 = require("./hotel.model");
+const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
+const mongoose_1 = __importDefault(require("mongoose"));
+//!
+const createHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield hotel_service_1.HotelService.createHotel(req);
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel created successfully',
+        data: result,
+    });
+}));
+//!
+const updateHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const data = req.body;
+    const id = req.params.id;
+    const result = yield hotel_service_1.HotelService.updateHotel(id, data);
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel update successfully',
+        data: result,
+    });
+}));
+//!
+const getHotels = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const filters = (0, pick_1.default)(req.query, hotel_constants_1.hotelFilterableFields);
+    const paginationOptions = (0, pick_1.default)(req.query, pagination_1.default);
+    const result = yield hotel_service_1.HotelService.getHotels(filters, paginationOptions);
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel retrieved successfully',
+        meta: result.meta,
+        data: result.data,
+    });
+}));
+//!
+const getHotelById = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const id = req.params.id;
+    const result = yield hotel_service_1.HotelService.getHotelById(id);
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel retrieved successfully',
+        data: result,
+    });
+}));
+const myBookedHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const hotelId = req.params.hotelId;
+    const userId = req.params.userId;
+    const result = yield hotel_service_1.HotelService.myBookedHotel(hotelId, userId);
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel retrieved successfully',
+        data: result,
+    });
+}));
+//!
+const getHotelAndRooms = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const id = req.params.id;
+    const result = yield hotel_service_1.HotelService.getHotelAndRooms(id);
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel and room retrieved successfully',
+        data: result,
+    });
+}));
+//!
+const createHotelImage = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield hotel_service_1.HotelService.createHotelImage(req);
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel images added successfully',
+        data: result,
+    });
+}));
+//!
+const deleteHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const { id } = req.params;
+    const result = yield hotel_service_1.HotelService.deleteHotel(id);
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel delete successfully',
+        data: result,
+    });
+}));
+//!
+const deleteHotelImage = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const data = req.body;
+    const result = yield hotel_service_1.HotelService.deleteHotelImage(data);
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel image delete successfully',
+        data: result,
+    });
+}));
+const hotelImages = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const { id } = req.params;
+    const result = yield hotel_service_1.HotelService.hotelImages(id);
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel image retrieved successfully',
+        data: result,
+    });
+}));
+//!
+const getHotelsIds = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield hotel_service_1.HotelService.getHotelsIds();
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel retrieved successfully',
+        data: result,
+    });
+}));
+//!
+const topRatedHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield hotel_service_1.HotelService.topRatedHotel();
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Top Hotel retrieved successfully',
+        data: result,
+    });
+}));
+//!
+const filtersDAta = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield hotel_service_1.HotelService.filtersDAta();
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Filters DAta retrieved successfully',
+        data: result,
+    });
+}));
+const getHotelsByAdmin = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield hotel_service_1.HotelService.getHotelsByAdmin();
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel retrieved successfully',
+        data: result,
+    });
+}));
+const hotelLocation = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const hotelID = req.params.id;
+    const location = yield hotel_model_1.Hotel.findOne({ _id: hotelID });
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel location retrieved successfully',
+        data: location,
+    });
+});
+const manageHotelLocation = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const hotelId = req.params.id;
+    const { locationId } = req.body;
+    const locationObjectId = new mongoose_1.default.Types.ObjectId(locationId);
+    const hotel = yield hotel_model_1.Hotel.findOne({ _id: hotelId });
+    if (hotel) {
+        if (!hotel.subArea.includes(locationObjectId)) {
+            // If the location not exists, add it to the subArea array
+            hotel.subArea.push(locationObjectId);
+            yield hotel.save();
+            res.status(200).json({ message: 'Location added successfully' });
+        }
+        else {
+            // If the location exists, remove it from the subArea array
+            hotel.subArea = hotel.subArea.filter(location => !location.equals(locationObjectId));
+            yield hotel.save();
+        }
+    }
+    else {
+        throw new ApiError_1.default(404, 'Hotel not found');
+    }
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel location manage action successfull',
+    });
+});
+exports.HotelController = {
+    createHotel,
+    createHotelImage,
+    deleteHotel,
+    deleteHotelImage,
+    getHotels,
+    getHotelById,
+    hotelImages,
+    getHotelsIds,
+    updateHotel,
+    topRatedHotel,
+    getHotelAndRooms,
+    filtersDAta,
+    getHotelsByAdmin,
+    myBookedHotel,
+    hotelLocation,
+    manageHotelLocation,
+};

@@ -1,0 +1,774 @@
+/* eslint-disable no-unused-vars */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+
+import { IHotel, hotelFilters } from './hotel.interface';
+import { Hotel, HotelImage } from './hotel.model';
+import { Author } from '../author/author.model';
+import ApiError from '../../../errors/ApiError';
+import { GenerateAuthorId, GenerateHotelId } from '../../../utils/generateId';
+import { SortOrder } from 'mongoose';
+import { asyncForEach } from '../../../utils/asyncForEach';
+import {
+  IGenericResponse,
+  IPaginationOptions,
+} from '../../../interfaces/paginations';
+import { paginationHelpers } from '../../../helpers/paginationHelper';
+import { hotelSearchableFields } from './hotel.constants';
+import Location from '../location/location.model';
+import { Room, RoomCategory } from '../room/room.model';
+import { Request } from 'express';
+
+import { Booking } from '../bookings/bookings.model';
+import { ExtraService } from '../extra-service/extra-service.model';
+import { convertDateFormat } from '../../../utils/utils';
+import { updateImageUrl } from '../../../utils/image_url';
+import { HotelUtils } from './hotel.utils';
+import mongoose from 'mongoose';
+//!Create hotel
+const createHotel = async (req: Request) => {
+  const { files } = req;
+  const hotelData = JSON.parse(req.body.hotelData);
+  const authorData = JSON.parse(req.body.authorData);
+
+  const session = await mongoose.startSession();
+
+  try {
+    session.startTransaction();
+    const checkUniqueSlag = await Hotel.findOne({
+      slag: hotelData.slag,
+    }).session(session);
+    if (checkUniqueSlag) {
+      throw new ApiError(400, 'Slag must be unique');
+    }
+
+    const isExistsAuthor = await Author.findOne({
+      email: authorData.email,
+    }).session(session);
+    if (isExistsAuthor) {
+      throw new ApiError(400, 'Already exists author email');
+    }
+
+    const hotelID = GenerateHotelId();
+    const createdHotel = await Hotel.create(
+      [
+        {
+          ...hotelData,
+          hotelId: hotelID,
+          //@ts-ignore
+          logo: `/${files[0].path}`,
+        },
+      ],
+      { session },
+    );
+
+    authorData.hotel_id = createdHotel[0]._id;
+    const authorId = GenerateAuthorId();
+
+    await Author.create(
+      [
+        {
+          ...authorData,
+          id: authorId,
+        },
+      ],
+      { session },
+    );
+    await session.commitTransaction();
+    await session.endSession();
+    return createdHotel;
+  } catch (error) {
+    await session.abortTransaction();
+    await session.endSession();
+    console.error(error);
+    throw error;
+  }
+};
+
+//! Create hotel by author
+const createHotelByAuthor = async (req: Request) => {
+  const { files } = req;
+  const hotelData = JSON.parse(req.body.hotelData);
+
+  try {
+    const checkUniqueSlag = await Hotel.findOne({
+      slag: hotelData.slag,
+    });
+    if (checkUniqueSlag) {
+      throw new ApiError(400, 'Slag must be unique');
+    }
+    const hotelID = GenerateHotelId();
+    const createdHotel = await Hotel.create([
+      {
+        ...hotelData,
+        hotelId: hotelID,
+        //@ts-ignore
+        logo: `/${files[0].path}`,
+      },
+    ]);
+
+    return createdHotel;
+  } catch (error) {
+    console.error(error);
+    throw error;
+  }
+};
+//!
+//!Create Images
+const createHotelImage = async (req: Request) => {
+  const { files } = req;
+
+  const hotelData = JSON.parse(req.body.data);
+
+  if (!files?.length) {
+    throw new ApiError(400, 'Files is empty');
+  }
+  const hotel = await Hotel.findOne({ _id: hotelData });
+  // console.log(hotel);
+  //@ts-ignore
+  const imagePaths = files.map(file => ({
+    imageUrl: `/${file.path}`,
+    // orderBy: hotelData.orderBy,
+  }));
+
+  await asyncForEach(imagePaths, async (image: any) => {
+    //@ts-ignore
+    hotel.images.push(image);
+    //@ts-ignore
+    await hotel.save();
+    return hotel;
+  });
+};
+//! Get hotel Images
+const hotelImages = async (id: string) => {
+  const hotels = await Hotel.findById(id);
+  if (!hotels) {
+    throw new ApiError(404, 'Hotel not found');
+  }
+  const updatedResult = {
+    images: hotels.images.map(image => ({
+      //@ts-ignore
+      _id: image._id,
+      //@ts-ignore
+      imageUrl: updateImageUrl(image.imageUrl).replace(/\\/g, '/'),
+    })),
+  };
+  return updatedResult;
+};
+//!
+const getHotels = async (
+  filters: hotelFilters,
+  paginationOptions: IPaginationOptions,
+): Promise<IGenericResponse<IHotel[]>> => {
+  const {
+    searchTerm,
+    child,
+    adult,
+    minPrice,
+    maxPrice,
+    total_room,
+    check_out_date,
+    check_in_date,
+    ...filtersData
+  } = filters;
+  const { page, limit, skip, sortBy, sortOrder } =
+    paginationHelpers.calculatePagination(paginationOptions);
+
+  const checkInDate = convertDateFormat(check_in_date);
+  const checkoutDate = convertDateFormat(check_out_date);
+  const andConditions: any[] = [];
+
+  const bookedRooms = await Booking.find({
+    $or: [
+      {
+        check_in_date: { $lt: checkoutDate },
+        check_out_date: { $gt: checkInDate },
+      },
+      {
+        check_in_date: { $gte: checkInDate, $lt: checkoutDate },
+      },
+      {
+        check_out_date: { $gt: checkInDate, $lte: checkoutDate },
+      },
+    ],
+  }).distinct('hotel');
+
+  //!
+
+  if (searchTerm) {
+    const fuzzySearchRegex = new RegExp([...searchTerm].join('.*'), 'i');
+
+    andConditions.push({
+      $or: [
+        ...hotelSearchableFields.map(field => ({
+          [field]: {
+            $regex: fuzzySearchRegex,
+          },
+        })),
+        {
+          subArea: {
+            $in: await Location.find({
+              $or: [
+                { parent: { $regex: fuzzySearchRegex } },
+                { id: { $regex: fuzzySearchRegex } },
+              ],
+            }).distinct('_id'),
+          },
+        },
+      ],
+    });
+  }
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    andConditions.push({
+      price: {},
+    });
+
+    if (minPrice !== undefined) {
+      andConditions[0].price.$gte = minPrice;
+    }
+
+    if (maxPrice !== undefined) {
+      andConditions[0].price.$lte = maxPrice;
+    }
+  }
+
+  if (Object.keys(filtersData).length) {
+    andConditions.push({
+      $and: Object.entries(filtersData).map(([field, value]) => ({
+        [field]: value,
+      })),
+    });
+  }
+  //!
+
+  //! Need to uncomment
+  // if (bookedRooms.length > 0) {
+  //   andConditions.push({
+  //     _id: { $nin: bookedRooms },
+  //   });
+  // }
+  //! Need to work here for this logic
+
+  // if (total_room !== undefined) {
+  //   andConditions.push({
+  //     total_room: { $gte: total_room },
+  //   });
+  // }
+  // if (total_room !== undefined) {
+  //   andConditions.push({
+  //     $or: [{ total_room: { $gte: total_room } }],
+  //   });
+  // }
+
+  //!
+  if (adult || child) {
+    const roomsData = await Room.find({
+      $or: [{ child: { $gte: child } }, { adult: { $gte: adult } }],
+    });
+
+    const hotelIds = roomsData.map(room => room.hotel_id);
+
+    andConditions.push({
+      _id: { $in: hotelIds },
+    });
+  }
+
+  const sortConditions: { [key: string]: SortOrder } = {};
+
+  if (sortBy && sortOrder) {
+    sortConditions[sortBy] = sortOrder;
+  }
+  const whereConditions =
+    andConditions.length > 0 ? { $and: andConditions } : {};
+
+  const result = await Hotel.find(whereConditions)
+    .populate('subArea')
+    .populate('facilities.facilities_id')
+    .populate('facilities.facility_items_id')
+    .populate('policies.policy_id')
+    .populate('accessibility.accessibility_id')
+    .sort(sortConditions)
+    .skip(skip)
+    .limit(limit);
+  const hotelIds = result?.map(hotelID => hotelID?._id);
+  const roomData = await HotelUtils.findRoomWithHotelId(hotelIds);
+
+  const minRoomPrice = roomData.priceRange.minPrice;
+  const maxRoomPrice = roomData.priceRange.maxPrice;
+  const updatedResult = result.map(hotel => {
+    const hotelRoomData = roomData.roomDetails.filter(room =>
+      //@ts-ignore
+      room.hotel_id.equals(hotel._id),
+    );
+    const roomWithLowestPrice = hotelRoomData.reduce(
+      (minPriceRoom: any, currentRoom: any) => {
+        if (!minPriceRoom || currentRoom.roomPrice < minPriceRoom.roomPrice) {
+          return currentRoom;
+        }
+        return minPriceRoom;
+      },
+      null,
+    );
+
+    hotel.basePrice = roomWithLowestPrice?.basePrice;
+    hotel.price = roomWithLowestPrice?.roomPrice;
+    hotel.discValue = Math.floor(roomWithLowestPrice?.discValue);
+
+    hotel.logo = updateImageUrl(hotel.logo)?.replace(/\\/g, '/');
+    //@ts-ignore
+    hotel.images = hotel.images.map(image => ({
+      //@ts-ignore
+      ...image,
+      //@ts-ignore
+      imageUrl: updateImageUrl(image.imageUrl).replace(/\\/g, '/'),
+    }));
+
+    return hotel;
+  });
+
+  const total = await Hotel.countDocuments(whereConditions);
+  // calculate the page
+  const totalPage = Math.ceil(total / limit);
+
+  return {
+    meta: {
+      page,
+      limit,
+      total,
+      totalPage,
+      //@ts-ignore
+      minRoomPrice,
+      //@ts-ignore
+      maxRoomPrice,
+    },
+    data: updatedResult,
+  };
+};
+
+// my booked hotel
+
+const myBookedHotel = async (hotelId: string, userId: string) => {
+  const userObjectId = new mongoose.Types.ObjectId(userId as string);
+  const query = { 'BookedRoomdata.hotelId': hotelId, userId: userObjectId };
+  const hotelBookings = await Booking.find(query);
+};
+
+const getHotelsByAdmin = async () => {
+  const result = await Hotel.find({});
+  const updatedResult = result.map(hotel => {
+    // Update logo URL
+    hotel.logo = updateImageUrl(hotel.logo)?.replace(/\\/g, '/');
+
+    //@ts-ignore
+    hotel.images = hotel.images.map(image => ({
+      //@ts-ignore
+      ...image,
+      //@ts-ignore
+      imageUrl: updateImageUrl(image.imageUrl).replace(/\\/g, '/'),
+    }));
+
+    return hotel;
+  });
+  return updatedResult;
+};
+//!
+// const getHotelById = async (
+//   id: any,
+//   filters: hotelFilters,
+//   paginationOptions: IPaginationOptions,
+// ): Promise<IGenericResponse<IHotel[]>> => {
+//   const { page, limit, skip, sortBy, sortOrder, ...otherFilters } =
+//     paginationHelpers.calculatePagination(paginationOptions);
+
+//   const andConditions = [];
+
+//   // Add condition to find hotel by ID
+//   andConditions.push({
+//     _id: new mongoose.Types.ObjectId(id),
+//   });
+
+//   // Add other conditions (e.g., searchTerm, filtersData)
+//   if (Object.keys(otherFilters).length) {
+//     andConditions.push({
+//       $and: Object.entries(otherFilters).map(([field, value]) => ({
+//         [field]: value,
+//       })),
+//     });
+//   }
+
+//   // Filter with adult or child
+//   if (filters.adult || filters.child) {
+//     const roomsData = await Room.find({
+//       $or: [{ child: filters.child }, { adult: filters.adult }],
+//     });
+
+//     const hotelIds = roomsData.map(room => room.hotel_id);
+
+//     andConditions.push({
+//       _id: { $in: hotelIds },
+//     });
+//   }
+
+//   const sortConditions: { [key: string]: SortOrder } = {};
+
+//   if (sortBy && sortOrder) {
+//     sortConditions[sortBy] = sortOrder;
+//   }
+
+//   const whereConditions =
+//     andConditions.length > 0 ? { $and: andConditions } : {};
+
+//   const result = await Hotel.aggregate([
+//     {
+//       $match: whereConditions,
+//     },
+//     {
+//       $lookup: {
+//         from: 'rooms',
+//         localField: '_id',
+//         foreignField: 'hotel_id',
+//         as: 'rooms',
+//       },
+//     },
+
+//     {
+//       $skip: skip,
+//     },
+//     {
+//       $limit: limit,
+//     },
+//   ]);
+
+//   const total = await Hotel.countDocuments(whereConditions);
+
+//   return {
+//     meta: {
+//       page,
+//       limit,
+//       total,
+//     },
+//     data: result,
+//   };
+// };
+//!
+// const getHotelById = async (
+//   id: any,
+//   filters: hotelFilters,
+//   paginationOptions: IPaginationOptions,
+// ): Promise<IGenericResponse<IHotel[]>> => {
+//   const { searchTerm, child, adult, ...filtersData } = filters;
+
+//   const { page, limit, skip, sortBy, sortOrder } =
+//     paginationHelpers.calculatePagination(paginationOptions);
+
+//   const andConditions = [];
+//   if (searchTerm) {
+//     andConditions.push({
+//       $or: [
+//         ...hotelSearchableFields.map(field => ({
+//           [field]: {
+//             $regex: searchTerm,
+//             $options: 'i',
+//           },
+//         })),
+
+//         {
+//           hotel_location_id: {
+//             $in: await Location.find({
+//               parent: {
+//                 $regex: searchTerm,
+//                 $options: 'i',
+//               },
+//             }).distinct('_id'),
+//           },
+//         },
+//       ],
+//     });
+//   }
+
+//   // Add condition to find hotel by ID
+//   andConditions.push({
+//     _id: new mongoose.Types.ObjectId(id),
+//   });
+//   if (Object.keys(filtersData).length) {
+//     andConditions.push({
+//       $and: Object.entries(filtersData).map(([field, value]) => ({
+//         [field]: value,
+//       })),
+//     });
+//   }
+
+//   // Filter with adult or child
+//   if (adult || child) {
+//     const roomsData = await Room.find({
+//       $or: [{ child }, { adult }],
+//     });
+
+//     const hotelIds = roomsData.map(room => room.hotel_id);
+
+//     andConditions.push({
+//       _id: { $in: hotelIds },
+//     });
+//   }
+
+//   const sortConditions: { [key: string]: SortOrder } = {};
+
+//   if (sortBy && sortOrder) {
+//     sortConditions[sortBy] = sortOrder;
+//   }
+
+//   const whereConditions =
+//     andConditions.length > 0 ? { $and: andConditions } : {};
+
+//   const result = await Hotel.aggregate([
+//     {
+//       $match: whereConditions,
+//     },
+//     {
+//       $lookup: {
+//         from: 'rooms',
+//         localField: '_id',
+//         foreignField: 'hotel_id',
+//         as: 'rooms',
+//       },
+//     },
+
+//     {
+//       $skip: skip,
+//     },
+//     {
+//       $limit: limit,
+//     },
+//   ]);
+
+//   const total = await Hotel.countDocuments(whereConditions);
+
+//   return {
+//     meta: {
+//       page,
+//       limit,
+//       total,
+//     },
+//     data: result,
+//   };
+// };
+//!
+
+const getHotelById = async (id: any) => {
+  const hotels = await Hotel.findById(id)
+    .populate('facilities.facilities_id')
+    .populate('facilities.facility_items_id');
+  if (!hotels) {
+    throw new ApiError(404, 'Hotel not found');
+  }
+
+  const roomData = await HotelUtils.findRoomWithHotelId(hotels?._id);
+  const averageBasePrice = parseFloat(
+    roomData.averagePrices.averageBasePrice.toFixed(2),
+  );
+  const averageRoomPrice = parseFloat(
+    roomData.averagePrices.averageRoomPrice.toFixed(2),
+  );
+  const averageDiscValue = roomData.averagePrices.averageDiscValue;
+  const updatedResult = {
+    ...hotels.toObject(),
+    logo: updateImageUrl(hotels.logo).replace(/\\/g, '/'),
+    price: averageRoomPrice,
+    basePrice: averageBasePrice,
+    discValue: averageDiscValue,
+    images: hotels.images.map(image => ({
+      //@ts-ignore
+      ...image,
+      //@ts-ignore
+      imageUrl: updateImageUrl(image.imageUrl).replace(/\\/g, '/'),
+    })),
+  };
+  return updatedResult;
+};
+
+//!
+// //!
+const getHotelAndRooms = async (id: string) => {
+  const hotels = await Hotel.findOne({ slag: id })
+    .populate('facilities.facilities_id')
+    .populate('facilities.facility_items_id');
+  if (!hotels) {
+    throw new ApiError(404, 'Hotel not found');
+  }
+  const roomData = await HotelUtils.findRoomWithHotelId(hotels?._id);
+  const averageBasePrice = parseFloat(
+    roomData.averagePrices.averageBasePrice.toFixed(2),
+  );
+  const averageRoomPrice = parseFloat(
+    roomData.averagePrices.averageRoomPrice.toFixed(2),
+  );
+  const averageDiscValue = roomData.averagePrices.averageDiscValue;
+
+  const updatedResult = {
+    ...hotels.toObject(),
+    logo: updateImageUrl(hotels.logo).replace(/\\/g, '/'),
+    price: averageRoomPrice,
+    basePrice: averageBasePrice,
+    discValue: averageDiscValue,
+    images: hotels.images.map(image => ({
+      //@ts-ignore
+      ...image,
+      //@ts-ignore
+      imageUrl: updateImageUrl(image.imageUrl).replace(/\\/g, '/'),
+    })),
+  };
+
+  return updatedResult;
+};
+// //!
+
+const topRatedHotel = async () => {
+  try {
+    const result = await Hotel.find({}).sort({ rating: -1 }).limit(10);
+    const hotelIds = result?.map(hotelID => hotelID?._id);
+
+    const roomData = await HotelUtils.findRoomWithHotelId(hotelIds);
+
+    const updatedResult = result.map(hotel => {
+      hotel.logo = updateImageUrl(hotel.logo).replace(/\\/g, '/');
+
+      const hotelRoomData = roomData.roomDetails.find(room =>
+        //@ts-ignore
+        room.hotel_id.equals(hotel._id),
+      );
+
+      if (hotelRoomData) {
+        hotel.price = hotelRoomData.roomPrice;
+        //@ts-ignore
+      } else {
+        hotel.price = 0;
+      }
+      //@ts-ignore
+      hotel.images = hotel.images.map(image => ({
+        //@ts-ignore
+        ...image,
+        //@ts-ignore
+        imageUrl: updateImageUrl(image.imageUrl).replace(/\\/g, '/'),
+      }));
+      return hotel;
+    });
+
+    return updatedResult;
+  } catch (error) {
+    console.error('Error fetching top-rated hotels:', error);
+    throw error;
+  }
+};
+//!
+
+//* Delete hotel with _id
+const deleteHotel = async (id: any) => {
+  const hotel = await Hotel.findById(id);
+  const hotelId = hotel?._id;
+  if (!hotel) {
+    throw new ApiError(404, 'hotel not found');
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    session.startTransaction();
+
+    await RoomCategory.deleteMany({ hotel_id: hotelId }, { session });
+    await Hotel.findByIdAndDelete(hotelId, { session });
+
+    await session.commitTransaction();
+    await session.endSession();
+  } catch (error) {
+    await session.abortTransaction();
+    await session.endSession();
+    throw error;
+  }
+};
+//!
+const deleteHotelImage = async (payload: any) => {
+  const { hotel_id, image_id } = payload;
+  const hotel = await Hotel.findOne({ _id: hotel_id });
+
+  if (!hotel) {
+    throw new ApiError(404, 'Hotel Not Found On This hotel_id');
+  }
+
+  const indexToDelete = hotel.images.findIndex(
+    (image: any) => image._id.toString() === image_id,
+  );
+
+  if (indexToDelete === -1) {
+    throw new ApiError(404, 'Image Not Found');
+  }
+
+  hotel.images.splice(indexToDelete, 1);
+
+  await hotel.save();
+};
+//!
+const getHotelsIds = async () => {
+  const hotels = await Hotel.find({});
+  const result = hotels?.map(hotel => ({
+    _id: hotel._id,
+    name: hotel.name,
+  }));
+  return result;
+};
+//!
+const updateHotel = async (
+  id: string,
+  payload: Partial<IHotel>,
+): Promise<IHotel | null> => {
+  const isExist = await Hotel.findOne({ _id: id });
+
+  if (!isExist) {
+    throw new ApiError(404, 'Hotel not found !');
+  }
+
+  // console.log('........................', payload);
+  const { ...hotelData } = payload;
+
+  const updatedHotelData: Partial<IHotel> = { ...hotelData };
+
+  const result = await Hotel.findOneAndUpdate({ _id: id }, updatedHotelData, {
+    new: true,
+    runValidators: true,
+  });
+  return result;
+};
+
+//! Filters data
+const filtersDAta = async () => {
+  const hotels = await Hotel.find({}).populate('facilities.facilities_id');
+  // .populate('facilities.facility_items_id');
+  const facilities = hotels?.map(
+    hotel =>
+      hotel?.facilities?.map(facility => {
+        return facility;
+      }),
+  );
+  const extraService = await ExtraService.find({});
+  return {
+    facilities: facilities[0],
+    additionalRequest: extraService,
+  };
+};
+
+export const HotelService = {
+  createHotel,
+  createHotelImage,
+  deleteHotel,
+  deleteHotelImage,
+  getHotels,
+  getHotelById,
+  hotelImages,
+  getHotelsIds,
+  updateHotel,
+  topRatedHotel,
+  createHotelByAuthor,
+  getHotelAndRooms,
+  filtersDAta,
+  getHotelsByAdmin,
+  myBookedHotel,
+};
