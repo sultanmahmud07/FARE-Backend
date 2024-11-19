@@ -1,21 +1,22 @@
 import { Request, Response } from 'express';
 import catchAsync from '../../../shared/catchasync';
 import sendResponse from '../../../shared/sendResponse';
+// import fs from 'fs';
+// import path from 'path';
 
 import { IPopularLocation } from './popular-location.interface';
 import { PopularLocationService } from './popular-location.service';
-
+// import { FileArray, UploadedFile } from 'express-fileupload';
 //!
 const insertIntoDB = catchAsync(async (req: Request, res: Response) => {
   const result = await PopularLocationService.insertIntoDB(req);
-  sendResponse<IPopularLocation>(res, {
+  sendResponse(res, {
     statusCode: 200,
     success: true,
-    message: 'Popular Location added successfully',
+    message: 'Popular location added successfully',
     data: result,
   });
 });
-
 //!
 
 const popularLocations = catchAsync(async (req: Request, res: Response) => {
@@ -43,8 +44,8 @@ const popularLocationByAdmin = catchAsync(
 
 const updatePopularLocation = catchAsync(
   async (req: Request, res: Response) => {
-    const id = req.params.id;
-    const data = req.body;
+    // const id = req.params.id;
+    // const data = req.body;
 
     console.log(req, 'file.....');
     // const result = await PopularLocationService.updatePopularLocation(id, data);

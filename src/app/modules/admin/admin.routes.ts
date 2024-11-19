@@ -31,7 +31,6 @@ import {
 import {
   blogUpload,
   upload,
-  locationUpload,
   profileUpload,
   promotionUpload,
 } from '../../../utils/multer';
@@ -144,12 +143,7 @@ router.post(
 );
 
 //! Popular Location
-router.post(
-  '/popular-location',
-  auth(),
-  locationUpload.array('images', 20),
-  PopularLocationController.insertIntoDB,
-);
+router.post('/popular-location', PopularLocationController.insertIntoDB);
 router.get(
   '/popular-locations',
   auth(),

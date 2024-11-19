@@ -8,6 +8,7 @@ import routes from './app/routes';
 import { NotFoundHandler } from './errors/NotFoundHandler';
 import cookieParser from 'cookie-parser';
 import bodyParser from 'body-parser';
+import fileUpload from 'express-fileupload';
 // import { unPaidBookingPDF } from './app/modules/send-mail/final-unpaid-booking-pdf';
 
 export const app: Application = express();
@@ -37,7 +38,7 @@ app.use(
 app.use(cookieParser());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
-
+app.use(fileUpload());
 //parser
 app.use(express.json({ limit: '900mb' }));
 app.use(express.urlencoded({ extended: true }));
