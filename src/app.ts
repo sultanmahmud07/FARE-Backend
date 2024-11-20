@@ -9,6 +9,7 @@ import { NotFoundHandler } from './errors/NotFoundHandler';
 import cookieParser from 'cookie-parser';
 import bodyParser from 'body-parser';
 import fileUpload from 'express-fileupload';
+// import path from 'path';
 // import { unPaidBookingPDF } from './app/modules/send-mail/final-unpaid-booking-pdf';
 
 export const app: Application = express();
@@ -44,6 +45,7 @@ app.use(express.json({ limit: '900mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 app.use('/uploads', express.static('uploads'));
+// app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // uploads/hotel/rrr/h1/ggg.png
 // app.use('/src/uploads', express.static('src/uploads'));
 

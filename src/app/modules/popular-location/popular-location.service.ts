@@ -4,7 +4,7 @@ import ApiError from '../../../errors/ApiError';
 import { IPopularLocation } from './popular-location.interface';
 import { PopularLocation } from './popular-location.model';
 import { Request } from 'express';
-// import { updateImageUrl } from '../../../utils/image_url';
+import { updateImageUrl } from '../../../utils/image_url';
 import path from 'path';
 import fs from 'fs';
 // import ApiError from '../utils/ApiError';
@@ -55,14 +55,14 @@ const insertIntoDB = async (req: Request): Promise<any> => {
 const popularLocations = async () => {
   const result = await PopularLocation.find({ status: true });
 
-  // const updatedResult = result.map(location => {
+  // console.log('hello...........................', result);
+  const updatedResult = result.map(location => {
+    location.image = updateImageUrl(location.image).replace(/\\/g, '/');
+    // location.image = `${baseURL}${location.image.replace(/\\/g, '/')}`;
 
-  // location.image = updateImageUrl(location.image).replace(/\\/g, '/');
-
-  // return location;
-  // });
-
-  return result;
+    return location;
+  });
+  return updatedResult;
 };
 
 const popularLocationByAdmin = async () => {
@@ -70,7 +70,7 @@ const popularLocationByAdmin = async () => {
 
   const updatedResult = result.map(location => {
     // Update logo URL
-    // location.image = updateImageUrl(location.image).replace(/\\/g, '/');
+    location.image = updateImageUrl(location.image).replace(/\\/g, '/');
 
     return location;
   });
