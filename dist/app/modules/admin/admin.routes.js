@@ -50,7 +50,7 @@ router.get('/locations', (0, auth_1.default)(), adminImports_1.LocationControlle
 router.get('/location/country', (0, auth_1.default)(), adminImports_1.LocationController.getLocationByCountry);
 router.post('/create-location', (0, auth_1.default)(), (0, adminImports_1.validateRequest)(adminImports_1.LocationValidation.createLocation), adminImports_1.LocationController.insertIntoDB);
 //! Popular Location
-router.post('/popular-location', (0, auth_1.default)(), multer_1.locationUpload.array('images', 20), adminImports_1.PopularLocationController.insertIntoDB);
+router.post('/popular-location', adminImports_1.PopularLocationController.insertIntoDB);
 router.get('/popular-locations', (0, auth_1.default)(), adminImports_1.PopularLocationController.popularLocationByAdmin);
 //! Promotions
 router.post('/promotion', (0, auth_1.default)(), multer_1.promotionUpload.array('images', 20), adminImports_1.PromotionController.createAdminPromotion);

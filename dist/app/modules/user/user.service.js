@@ -74,6 +74,9 @@ const createUser = (payload) => __awaiter(void 0, void 0, void 0, function* () {
 Don't share it anyone`;
     const subject = `Email Verification - Fare.com.bd`;
     (0, sendMessageToWhatsapp_1.sendMessageToWhatsapp)(number, message);
+    if (!payload.email) {
+        throw new Error('Email is required');
+    }
     (0, sendMessageToEmail_1.sendMessageToEmail)(payload.email, subject, verificationMessage);
     const IPayload = {
         sms: verificationMessage,
@@ -112,6 +115,9 @@ const verifyUser = (verificationCode, email) => __awaiter(void 0, void 0, void 0
     const _id = existUser === null || existUser === void 0 ? void 0 : existUser._id;
     const user_verified = true;
     //send verification complete message to whatsapp
+    if (!userEmail) {
+        throw new Error('User email is required');
+    }
     (0, sendMessageToWhatsapp_1.sendMessageToWhatsapp)(userEmail, 'Your account is verify successfully');
     const accessToken = jwtHelpers_1.jwtHelpers.createToken({ userId, name, userEmail, _id, user_verified }, config_1.default.jwt.secret, config_1.default.jwt.expires_in);
     //Create refresh token
@@ -224,7 +230,7 @@ const updateUser = (id, payload, req) => __awaiter(void 0, void 0, void 0, funct
 });
 const deleteUser = (id) => __awaiter(void 0, void 0, void 0, function* () {
     const result = yield user_model_1.default.findOneAndDelete({ id });
-    return result;
+    return result.value; // Extract the actual user object
 });
 //!
 const getUserIds = (filters, paginationOptions) => __awaiter(void 0, void 0, void 0, function* () {

@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { SortOrder } from 'mongoose';
+import { ModifyResult } from 'mongoose';
 import ApiError from '../../../errors/ApiError';
 import { paginationHelpers } from '../../../helpers/paginationHelper';
 import {
@@ -73,6 +74,10 @@ Don't share it anyone`;
 
   sendMessageToWhatsapp(number as string, message);
 
+  if (!payload.email) {
+    throw new Error('Email is required');
+  }
+
   sendMessageToEmail(payload.email, subject, verificationMessage);
 
   const IPayload = {
@@ -131,6 +136,9 @@ const verifyUser = async (verificationCode: number, email: string) => {
   const user_verified = true;
 
   //send verification complete message to whatsapp
+  if (!userEmail) {
+    throw new Error('User email is required');
+  }
   sendMessageToWhatsapp(userEmail, 'Your account is verify successfully');
 
   const accessToken = jwtHelpers.createToken(
@@ -311,8 +319,8 @@ const updateUser = async (
 };
 
 const deleteUser = async (id: string): Promise<IUser | null> => {
-  const result = await User.findOneAndDelete({ id });
-  return result;
+  const result: ModifyResult<IUser> = await User.findOneAndDelete({ id });
+  return result.value; // Extract the actual user object
 };
 
 //!

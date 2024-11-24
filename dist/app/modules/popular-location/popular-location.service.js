@@ -28,26 +28,62 @@ exports.PopularLocationService = void 0;
 const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
 const popular_location_model_1 = require("./popular-location.model");
 const image_url_1 = require("../../../utils/image_url");
+const path_1 = __importDefault(require("path"));
+const fs_1 = __importDefault(require("fs"));
+// import ApiError from '../utils/ApiError';
 //!
 const insertIntoDB = (req) => __awaiter(void 0, void 0, void 0, function* () {
-    const { files } = req;
-    const locationData = __rest(JSON.parse(req.body.data), []);
-    if (!files) {
-        throw new ApiError_1.default(400, 'Files is empty');
+    try {
+        console.log('Request Files:', req.files);
+        console.log('Request Body:', req.body);
+        // Validate uploaded files
+        if (!req.files || !('images' in req.files)) {
+            throw new Error('Images not found in the uploaded files');
+        }
+        const file = req.files.images; // Explicitly type the file
+        const files = Array.isArray(file) ? file : [file]; // Handle single or multiple files
+        // Create the upload directory if it doesn't exist
+        const uploadDir = path_1.default.join(__dirname, '../../../../uploads/location/');
+        if (!fs_1.default.existsSync(uploadDir)) {
+            fs_1.default.mkdirSync(uploadDir, { recursive: true });
+        }
+        const { name } = JSON.parse(req.body.data || '{}'); // Default to an empty object if `data` is undefined
+        // Validate location name
+        if (!name) {
+            throw new Error('Location name is required.');
+        }
+        // Create a unique filename using the location name and current date
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-'); // Format timestamp
+        const sanitizedLocationName = name.replace(/[^a-zA-Z0-9]/g, '_'); // Sanitize location name
+        const uploadedImagePaths = [];
+        for (const file of files) {
+            const newFileName = `${sanitizedLocationName}_${timestamp}${path_1.default.extname(file.name)}`;
+            const filePath = path_1.default.join(uploadDir, newFileName);
+            // Move the file to the destination folder
+            yield file.mv(filePath);
+            uploadedImagePaths.push(`/uploads/location/${newFileName}`); // Relative path for saving in DB
+        }
+        // Parse the location data from the request body
+        const locationData = JSON.parse(req.body.data);
+        // Save the location with the image paths
+        const newLocation = yield popular_location_model_1.PopularLocation.create(Object.assign(Object.assign({}, locationData), { image: uploadedImagePaths[0] }));
+        return newLocation;
     }
-    const result = yield popular_location_model_1.PopularLocation.create(Object.assign(Object.assign({}, locationData), { 
-        //@ts-ignore
-        image: `/${files[0].path}` }));
-    return result;
+    catch (error) {
+        console.error('Error in insertIntoDB:', error);
+        throw error; // Rethrow the error to be handled by the caller
+    }
 });
-//!
+///
 const popularLocations = () => __awaiter(void 0, void 0, void 0, function* () {
     const result = yield popular_location_model_1.PopularLocation.find({ status: true });
-    // const updatedResult = result.map(location => {
-    // location.image = updateImageUrl(location.image).replace(/\\/g, '/');
-    // return location;
-    // });
-    return result;
+    // console.log('hello...........................', result);
+    const updatedResult = result.map(location => {
+        location.image = (0, image_url_1.updateImageUrl)(location.image).replace(/\\/g, '/');
+        // location.image = `${baseURL}${location.image.replace(/\\/g, '/')}`;
+        return location;
+    });
+    return updatedResult;
 });
 const popularLocationByAdmin = () => __awaiter(void 0, void 0, void 0, function* () {
     const result = yield popular_location_model_1.PopularLocation.find({});

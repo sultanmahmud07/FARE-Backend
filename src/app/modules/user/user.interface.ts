@@ -3,10 +3,10 @@ import { Model, Types } from 'mongoose';
 
 export type IUser = {
   _id?: Types.ObjectId;
-  id: string;
-  name: string;
-  account_id: number;
-  email: string;
+  id?: string;
+  name?: string;
+  account_id?: number;
+  email?: string;
   phone?: string;
   password?: string;
   verification_code?: string;

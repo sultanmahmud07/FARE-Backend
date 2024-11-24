@@ -14,6 +14,8 @@ const routes_1 = __importDefault(require("./app/routes"));
 const NotFoundHandler_1 = require("./errors/NotFoundHandler");
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const body_parser_1 = __importDefault(require("body-parser"));
+const express_fileupload_1 = __importDefault(require("express-fileupload"));
+// import path from 'path';
 // import { unPaidBookingPDF } from './app/modules/send-mail/final-unpaid-booking-pdf';
 exports.app = (0, express_1.default)();
 exports.app.use((0, cors_1.default)({
@@ -37,10 +39,12 @@ exports.app.use((0, cors_1.default)({
 exports.app.use((0, cookie_parser_1.default)());
 exports.app.use(body_parser_1.default.urlencoded({ extended: true }));
 exports.app.use(body_parser_1.default.json());
+exports.app.use((0, express_fileupload_1.default)());
 //parser
 exports.app.use(express_1.default.json({ limit: '900mb' }));
 exports.app.use(express_1.default.urlencoded({ extended: true }));
 exports.app.use('/uploads', express_1.default.static('uploads'));
+// app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // uploads/hotel/rrr/h1/ggg.png
 // app.use('/src/uploads', express.static('src/uploads'));
 const limiter = (0, express_rate_limit_1.rateLimit)({

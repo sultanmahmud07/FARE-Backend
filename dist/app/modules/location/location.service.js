@@ -98,6 +98,49 @@ const insertIntoDB = (payload) => __awaiter(void 0, void 0, void 0, function* ()
 });
 //!
 //!
+// const getLocations = async (filters: ILocationFilter) => {
+//   const { searchTerm } = filters;
+//   if (searchTerm === '') {
+//     return null;
+//   }
+//   const locationConditions = {
+//     $or: locationSearchableFields.map(field => ({
+//       [field]: {
+//         $regex: searchTerm,
+//         $options: 'i',
+//       },
+//     })),
+//   };
+//   const hotelConditions = {
+//     name: {
+//       $regex: searchTerm,
+//       $options: 'i',
+//     },
+//   };
+//   const [locations, hotels] = await Promise.all([
+//     Location.find(locationConditions),
+//     Hotel.find(hotelConditions),
+//   ]);
+//   if (hotels.length > 0) {
+//     const hotelData = hotels.map(hotel => ({
+//       id: hotel.hotelId,
+//       name: hotel.name,
+//       level: 'Hotel',
+//       parent: hotel.address,
+//     }));
+//     return hotelData;
+//   }
+//   if (locations.length > 0) {
+//     const locationData = locations.map(location => ({
+//       id: location.id,
+//       name: location.name,
+//       level: location.level,
+//       parent: location.parent,
+//     }));
+//     return locationData;
+//   }
+//   return null;
+// };
 const getLocations = (filters) => __awaiter(void 0, void 0, void 0, function* () {
     const { searchTerm } = filters;
     if (searchTerm === '') {
@@ -121,25 +164,23 @@ const getLocations = (filters) => __awaiter(void 0, void 0, void 0, function* ()
         location_model_1.default.find(locationConditions),
         hotel_model_1.Hotel.find(hotelConditions),
     ]);
-    if (hotels.length > 0) {
-        const hotelData = hotels.map(hotel => ({
-            id: hotel.hotelId,
-            name: hotel.name,
-            level: 'Hotel',
-            parent: hotel.address,
-        }));
-        return hotelData;
-    }
-    if (locations.length > 0) {
-        const locationData = locations.map(location => ({
-            id: location.id,
-            name: location.name,
-            level: location.level,
-            parent: location.parent,
-        }));
-        return locationData;
-    }
-    return null;
+    // Map hotel data
+    const hotelData = hotels.map(hotel => ({
+        id: hotel.hotelId,
+        name: hotel.name,
+        level: 'Hotel',
+        parent: hotel.address,
+    }));
+    // Map location data
+    const locationData = locations.map(location => ({
+        id: location.id,
+        name: location.name,
+        level: location.level,
+        parent: location.parent,
+    }));
+    // Combine both hotelData and locationData
+    const combinedData = [...locationData, ...hotelData];
+    return combinedData.length > 0 ? combinedData : null;
 });
 //!
 //!
