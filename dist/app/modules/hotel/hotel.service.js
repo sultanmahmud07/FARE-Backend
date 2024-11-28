@@ -171,23 +171,33 @@ const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void
     }).distinct('hotel');
     //!
     if (searchTerm) {
-        const fuzzySearchRegex = new RegExp([...searchTerm].join('.*'), 'i');
+        // Create a regex to match the search term, case-insensitive
+        const searchRegex = new RegExp(searchTerm, 'i');
+        // Step 1: Find matching locations (including the parent and its children)
+        const matchingLocations = yield location_model_1.default.find({
+            $or: [
+                { name: { $regex: searchRegex } },
+                { id: { $regex: searchRegex } },
+                { parent: { $regex: searchRegex } }, // Match parent location
+            ],
+        });
+        // Step 2: Get all unique location IDs (including matched locations and their children)
+        const allLocationIds = yield location_model_1.default.find({
+            $or: [
+                { _id: { $in: matchingLocations.map(loc => loc._id) } },
+                { parent: { $in: matchingLocations.map(loc => loc._id) } }, // Children of matches
+            ],
+        }).distinct('_id');
+        // Step 3: Add condition to filter hotels based on location
         andConditions.push({
             $or: [
+                // Search directly in hotel fields
                 ...hotel_constants_1.hotelSearchableFields.map(field => ({
-                    [field]: {
-                        $regex: fuzzySearchRegex,
-                    },
+                    [field]: { $regex: searchRegex },
                 })),
+                // Match hotels in subAreas matching the location IDs
                 {
-                    subArea: {
-                        $in: yield location_model_1.default.find({
-                            $or: [
-                                { parent: { $regex: fuzzySearchRegex } },
-                                { id: { $regex: fuzzySearchRegex } },
-                            ],
-                        }).distinct('_id'),
-                    },
+                    subArea: { $in: allLocationIds },
                 },
             ],
         });

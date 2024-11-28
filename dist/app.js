@@ -18,16 +18,54 @@ const express_fileupload_1 = __importDefault(require("express-fileupload"));
 // import path from 'path';
 // import { unPaidBookingPDF } from './app/modules/send-mail/final-unpaid-booking-pdf';
 exports.app = (0, express_1.default)();
+// app.use(
+//   cors({
+//     // origin: [
+//     // 'https://fare.com.bd',
+//     // 'http://localhost:5000'
+//     // 'http://192.168.0.123:3000',
+//     // 'https://fare-client-3.vercel.app',
+//     // ],
+//     origin: '*',
+//     credentials: true,
+//   }),
+// );
+// app.use(
+//   cors({
+//     origin: (origin, callback) => {
+//       callback(null, true); // Allows all origins
+//     },
+//     credentials: true, // Allows cookies/credentials
+//   }),
+// );
 exports.app.use((0, cors_1.default)({
-    // origin: [
-    // 'https://fare.com.bd',
-    // 'http://localhost:5000'
-    // 'http://192.168.0.123:3000',
-    // 'https://fare-client-3.vercel.app',
-    // ],
-    origin: '*',
-    credentials: true,
+    origin: (origin, callback) => {
+        const allowedOrigins = [
+            'https://fare.com.bd',
+            'https://fare-client-woad.vercel.app',
+            'http://localhost:3000',
+            'http://localhost:3001',
+            'http://localhost:3002',
+            'http://localhost:5000',
+        ];
+        if (!origin || allowedOrigins.includes(origin)) {
+            // Allow if the origin is in the list or if there's no origin (e.g., Postman or server-side requests)
+            callback(null, true);
+        }
+        else {
+            // Fallback to allowing all origins
+            callback(null, true); // Allow all other origins
+        }
+    },
+    credentials: true, // Allow cookies and authorization headers
 }));
+// app.use(
+//   cors({
+//     origin: 'https://fare.com.bd', // Replace with your front-end's domain
+//     methods: ['GET', 'POST', 'PUT', 'DELETE'],
+//     credentials: true,
+//   }),
+// );
 // app.use(
 //   cors({
 //     origin: (origin, callback) => {
