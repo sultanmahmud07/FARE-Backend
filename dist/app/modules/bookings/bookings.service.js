@@ -204,7 +204,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             //@ts-ignore
             const bookingId = result[0]._id.toString();
             const jobName = generateUniqueJobName(bookingId);
-            node_schedule_1.default.scheduleJob(jobName, new Date(Date.now() + 15 * 60 * 1000), () => __awaiter(void 0, void 0, void 0, function* () {
+            node_schedule_1.default.scheduleJob(jobName, new Date(Date.now() + 30 * 60 * 1000), () => __awaiter(void 0, void 0, void 0, function* () {
                 var _e;
                 const booking = yield bookings_model_1.Booking.findById(bookingId);
                 if (booking && booking.paymentStatus === 'unpaid') {

@@ -262,7 +262,7 @@ const bookings = async (payload: any) => {
 
       schedule.scheduleJob(
         jobName,
-        new Date(Date.now() + 15 * 60 * 1000),
+        new Date(Date.now() + 30 * 60 * 1000),
         async () => {
           const booking = await Booking.findById(bookingId);
 
