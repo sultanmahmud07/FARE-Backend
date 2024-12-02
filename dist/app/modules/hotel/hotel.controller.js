@@ -1,4 +1,27 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -12,7 +35,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.HotelController = void 0;
+exports.HotelController = exports.createHotel = void 0;
 const catchasync_1 = __importDefault(require("../../../shared/catchasync"));
 const sendResponse_1 = __importDefault(require("../../../shared/sendResponse"));
 const hotel_service_1 = require("./hotel.service");
@@ -22,16 +45,52 @@ const hotel_constants_1 = require("./hotel.constants");
 const hotel_model_1 = require("./hotel.model");
 const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
 const mongoose_1 = __importDefault(require("mongoose"));
+const fs = __importStar(require("fs"));
+const path_1 = __importDefault(require("path"));
+const uploadDirectory = path_1.default.join(__dirname, '../uploads/');
+// Ensure upload directory exists
+if (!fs.existsSync(uploadDirectory)) {
+    fs.mkdirSync(uploadDirectory, { recursive: true });
+}
 //!
-const createHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const result = yield hotel_service_1.HotelService.createHotel(req);
-    (0, sendResponse_1.default)(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Hotel created successfully',
-        data: result,
-    });
-}));
+const createHotel = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a;
+    try {
+        // Handle file upload
+        const file = (_a = req.files) === null || _a === void 0 ? void 0 : _a.images; // Assuming file is sent as `image`
+        if (!file || Array.isArray(file)) {
+            throw new Error('Please upload a single image file');
+        }
+        // Save the file locally
+        const uniqueFilename = `FARE.BD-${Date.now()}-${file.name}`;
+        const filePath = path_1.default.join(uploadDirectory, uniqueFilename);
+        yield fs.promises.writeFile(filePath, file.data);
+        // Parse hotel and author data
+        const hotelData = JSON.parse(req.body.hotelData);
+        const authorData = JSON.parse(req.body.authorData);
+        // Add image path to hotel data
+        hotelData.logo = `/uploads/${uniqueFilename}`;
+        // Call service to handle database logic
+        const result = yield hotel_service_1.HotelService.createHotel(hotelData, authorData);
+        // Respond with success
+        (0, sendResponse_1.default)(res, {
+            statusCode: 200,
+            success: true,
+            message: 'Hotel created successfully',
+            data: result,
+        });
+    }
+    catch (error) {
+        console.error(error);
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+        (0, sendResponse_1.default)(res, {
+            statusCode: 500,
+            success: false,
+            message: errorMessage,
+        });
+    }
+});
+exports.createHotel = createHotel;
 //!
 const updateHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const data = req.body;
@@ -209,7 +268,7 @@ const manageHotelLocation = (req, res) => __awaiter(void 0, void 0, void 0, func
     });
 });
 exports.HotelController = {
-    createHotel,
+    createHotel: exports.createHotel,
     createHotelImage,
     deleteHotel,
     deleteHotelImage,

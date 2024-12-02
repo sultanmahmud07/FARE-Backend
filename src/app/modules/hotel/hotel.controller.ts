@@ -11,16 +11,57 @@ import { Hotel } from './hotel.model';
 import ApiError from '../../../errors/ApiError';
 import mongoose from 'mongoose';
 
+import * as fs from 'fs';
+import path from 'path';
+
+const uploadDirectory = path.join(__dirname, '../uploads/');
+
+// Ensure upload directory exists
+if (!fs.existsSync(uploadDirectory)) {
+  fs.mkdirSync(uploadDirectory, { recursive: true });
+}
 //!
-const createHotel = catchAsync(async (req: Request, res: Response) => {
-  const result = await HotelService.createHotel(req);
-  sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: 'Hotel created successfully',
-    data: result,
-  });
-});
+export const createHotel = async (req: Request, res: Response) => {
+  try {
+    // Handle file upload
+    const file = req.files?.images; // Assuming file is sent as `image`
+    if (!file || Array.isArray(file)) {
+      throw new Error('Please upload a single image file');
+    }
+
+    // Save the file locally
+    const uniqueFilename = `FARE.BD-${Date.now()}-${file.name}`;
+    const filePath = path.join(uploadDirectory, uniqueFilename);
+    await fs.promises.writeFile(filePath, file.data);
+
+    // Parse hotel and author data
+    const hotelData = JSON.parse(req.body.hotelData);
+    const authorData = JSON.parse(req.body.authorData);
+
+    // Add image path to hotel data
+    hotelData.logo = `/uploads/${uniqueFilename}`;
+
+    // Call service to handle database logic
+    const result = await HotelService.createHotel(hotelData, authorData);
+
+    // Respond with success
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: 'Hotel created successfully',
+      data: result,
+    });
+  } catch (error) {
+    console.error(error);
+    const errorMessage =
+      error instanceof Error ? error.message : 'An unknown error occurred';
+    sendResponse(res, {
+      statusCode: 500,
+      success: false,
+      message: errorMessage,
+    });
+  }
+};
 //!
 const updateHotel = catchAsync(async (req: Request, res: Response) => {
   const data = req.body;

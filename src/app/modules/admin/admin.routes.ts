@@ -71,7 +71,7 @@ router.post(
   '/create-hotel',
   auth(),
   // singleUpload,
-  upload.array('images', 50),
+  // upload.array('images', 50),
   HotelController.createHotel,
 );
 router.post(

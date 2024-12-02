@@ -252,7 +252,7 @@ const bookings = async (payload: any) => {
     // console.log(UnPaidBookingInfo);
 
     //-------------------------------------
-    //paid booking info
+    //unpaid booking info
     //-------------------------------------
 
     if (result[0].paymentStatus === 'unpaid') {
@@ -368,7 +368,7 @@ A Booking Order has been placed. Kindly pay your due bill to confirm booking.
 Booking ID : ${booking_id}
 Total Amount : BDT ${totalPrice}
 Status : UNPAID
-Due Time : 15 Minutes left
+Due Time : 30 Minutes left
 -
 Fare.com.bd
 `;

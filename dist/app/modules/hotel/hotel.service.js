@@ -44,45 +44,42 @@ const image_url_1 = require("../../../utils/image_url");
 const hotel_utils_1 = require("./hotel.utils");
 const mongoose_1 = __importDefault(require("mongoose"));
 //!Create hotel
-const createHotel = (req) => __awaiter(void 0, void 0, void 0, function* () {
-    const { files } = req;
-    const hotelData = JSON.parse(req.body.hotelData);
-    const authorData = JSON.parse(req.body.authorData);
+const createHotel = (hotelData, authorData) => __awaiter(void 0, void 0, void 0, function* () {
     const session = yield mongoose_1.default.startSession();
     try {
         session.startTransaction();
-        const checkUniqueSlag = yield hotel_model_1.Hotel.findOne({
-            slag: hotelData.slag,
-        }).session(session);
-        if (checkUniqueSlag) {
+        // Check for unique slag
+        const existingSlag = yield hotel_model_1.Hotel.findOne({ slag: hotelData.slag }).session(session);
+        if (existingSlag) {
             throw new ApiError_1.default(400, 'Slag must be unique');
         }
-        const isExistsAuthor = yield author_model_1.Author.findOne({
+        // Check if author email exists
+        const existingAuthor = yield author_model_1.Author.findOne({
             email: authorData.email,
         }).session(session);
-        if (isExistsAuthor) {
-            throw new ApiError_1.default(400, 'Already exists author email');
+        if (existingAuthor) {
+            throw new ApiError_1.default(400, 'Author email already exists');
         }
+        // Create hotel
         const hotelID = (0, generateId_1.GenerateHotelId)();
         const createdHotel = yield hotel_model_1.Hotel.create([
-            Object.assign(Object.assign({}, hotelData), { hotelId: hotelID, 
-                //@ts-ignore
-                logo: `/${files[0].path}` }),
+            Object.assign(Object.assign({}, hotelData), { hotelId: hotelID }),
         ], { session });
+        // Create author
         authorData.hotel_id = createdHotel[0]._id;
         const authorId = (0, generateId_1.GenerateAuthorId)();
         yield author_model_1.Author.create([
             Object.assign(Object.assign({}, authorData), { id: authorId }),
         ], { session });
         yield session.commitTransaction();
-        yield session.endSession();
-        return createdHotel;
+        return createdHotel[0];
     }
     catch (error) {
         yield session.abortTransaction();
-        yield session.endSession();
-        console.error(error);
         throw error;
+    }
+    finally {
+        session.endSession();
     }
 });
 //! Create hotel by author

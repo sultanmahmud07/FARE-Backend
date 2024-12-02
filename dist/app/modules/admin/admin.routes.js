@@ -33,7 +33,8 @@ router.get('/hotel/names', (0, auth_1.default)(), adminImports_1.HotelController
 router.get('/hotels', (0, auth_1.default)(), adminImports_1.HotelController.getHotelsByAdmin);
 router.post('/create-hotel', (0, auth_1.default)(), 
 // singleUpload,
-multer_1.upload.array('images', 50), adminImports_1.HotelController.createHotel);
+// upload.array('images', 50),
+adminImports_1.HotelController.createHotel);
 router.post('/add-hotel-images', (0, auth_1.default)(), multer_1.upload.array('images', 20), adminImports_1.HotelController.createHotelImage);
 //! Hotel Facility
 router.get('/hotel-facilities', (0, auth_1.default)(), adminImports_1.HotelFacilityController.getAllHotelFacilities);

@@ -27,45 +27,43 @@ import { updateImageUrl } from '../../../utils/image_url';
 import { HotelUtils } from './hotel.utils';
 import mongoose from 'mongoose';
 //!Create hotel
-const createHotel = async (req: Request) => {
-  const { files } = req;
-  const hotelData = JSON.parse(req.body.hotelData);
-  const authorData = JSON.parse(req.body.authorData);
-
+const createHotel = async (hotelData: any, authorData: any) => {
   const session = await mongoose.startSession();
 
   try {
     session.startTransaction();
-    const checkUniqueSlag = await Hotel.findOne({
-      slag: hotelData.slag,
-    }).session(session);
-    if (checkUniqueSlag) {
+
+    // Check for unique slag
+    const existingSlag = await Hotel.findOne({ slag: hotelData.slag }).session(
+      session,
+    );
+    if (existingSlag) {
       throw new ApiError(400, 'Slag must be unique');
     }
 
-    const isExistsAuthor = await Author.findOne({
+    // Check if author email exists
+    const existingAuthor = await Author.findOne({
       email: authorData.email,
     }).session(session);
-    if (isExistsAuthor) {
-      throw new ApiError(400, 'Already exists author email');
+    if (existingAuthor) {
+      throw new ApiError(400, 'Author email already exists');
     }
 
+    // Create hotel
     const hotelID = GenerateHotelId();
     const createdHotel = await Hotel.create(
       [
         {
           ...hotelData,
           hotelId: hotelID,
-          //@ts-ignore
-          logo: `/${files[0].path}`,
         },
       ],
       { session },
     );
 
+    // Create author
     authorData.hotel_id = createdHotel[0]._id;
     const authorId = GenerateAuthorId();
-
     await Author.create(
       [
         {
@@ -75,14 +73,14 @@ const createHotel = async (req: Request) => {
       ],
       { session },
     );
+
     await session.commitTransaction();
-    await session.endSession();
-    return createdHotel;
+    return createdHotel[0];
   } catch (error) {
     await session.abortTransaction();
-    await session.endSession();
-    console.error(error);
     throw error;
+  } finally {
+    session.endSession();
   }
 };
 
