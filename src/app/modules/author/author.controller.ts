@@ -4,6 +4,8 @@ import sendResponse from '../../../shared/sendResponse';
 import config from '../../../config';
 import catchAsync from '../../../shared/catchasync';
 import { AuthorService } from './author.service';
+import fs from 'fs';
+import path from 'path';
 import {
   ILoginUserResponse,
   IRefreshTokenResponse,
@@ -112,16 +114,59 @@ const getHotelByAuthor = catchAsync(async (req: Request, res: Response) => {
     data: result,
   });
 });
+
+//----------------Update hotel info-----------------
+
+const uploadDirectory = path.join(process.cwd(), 'uploads/');
+
+// Ensure the upload directory exists
+if (!fs.existsSync(uploadDirectory)) {
+  fs.mkdirSync(uploadDirectory, { recursive: true });
+}
+
 const updateHotelInfo = catchAsync(async (req: Request, res: Response) => {
-  const id = req.params.id;
-  const data = req.body;
-  const result = await AuthorService.updateHotelInfo(id, data, req);
-  sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: 'Hotel info update Successful!',
-    data: result,
-  });
+  try {
+    const id = req.params.id;
+
+    // Check if a file is uploaded
+    let logoPath = null;
+    if (req.files?.images) {
+      const file = req.files.images; // Assuming file is sent as `image`
+      if (!Array.isArray(file)) {
+        const uniqueFilename = `FARE.BD-${Date.now()}-${file.name}`;
+        logoPath = path.join(uploadDirectory, uniqueFilename);
+        await fs.promises.writeFile(logoPath, file.data);
+        logoPath = `/uploads/${uniqueFilename}`; // Adjust for relative URL
+      }
+    }
+
+    // Parse the payload data from the request body
+    const data = req.body.data ? JSON.parse(req.body.data) : {};
+
+    // Add logo path to payload if a file was uploaded
+    if (logoPath) {
+      data.logo = logoPath;
+    }
+
+    // Call service to update the hotel info
+    const result = await AuthorService.updateHotelInfo(id, data);
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: 'Hotel info updated successfully!',
+      data: result,
+    });
+  } catch (error) {
+    console.error(error);
+
+    sendResponse(res, {
+      statusCode: 500,
+      success: false,
+      message:
+        error instanceof Error ? error.message : 'An unknown error occurred',
+    });
+  }
 });
 
 export const AuthorController = {

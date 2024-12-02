@@ -221,42 +221,20 @@ const updateProfile = async (
     return result;
   }
 };
-const updateHotelInfo = async (id: any, payload: IHotel, req: Request) => {
-  const { files } = req;
+
+const updateHotelInfo = async (id: string, payload: any) => {
   const isExist = await Hotel.findById(id);
-
   if (!isExist) {
-    throw new ApiError(404, 'Hotel Not Found');
+    throw new ApiError(404, 'Hotel not found');
   }
 
-  //@ts-ignore
-  if (files?.length > 0) {
-    console.log('hotel image files....................', files);
-    const result = await Hotel.findOneAndUpdate(
-      { _id: id },
-      {
-        //@ts-ignore
-        logo: `/${files[0].path}`,
-      },
-      {
-        new: true,
-      },
-    );
-    return result;
-  } else {
-    const hotelData = JSON.parse(req.body.data);
-    const result = await Hotel.findOneAndUpdate(
-      { _id: id },
-      {
-        ...hotelData,
-      },
-      {
-        new: true,
-      },
-    );
-    return result;
-  }
+  // Update the hotel info
+  const updatedHotel = await Hotel.findByIdAndUpdate(id, payload, {
+    new: true,
+  });
+  return updatedHotel;
 };
+
 const authorProfile = async (id: string) => {
   const result = await Author.findOne({ id });
 

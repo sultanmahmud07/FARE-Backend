@@ -312,7 +312,7 @@ router.get('/hotel-location/:id', auth(), HotelController.hotelLocation);
 router.patch(
   '/update-hotel-info/:id',
   auth(),
-  upload.array('images', 1),
+  // upload.array('images', 1),
   AuthorController.updateHotelInfo,
 );
 router.delete('/delete-room/:id/', RoomController.deleteRoom);
