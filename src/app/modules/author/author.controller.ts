@@ -127,7 +127,6 @@ if (!fs.existsSync(uploadDirectory)) {
 const updateHotelInfo = catchAsync(async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
-
     // Check if a file is uploaded
     let logoPath = null;
     if (req.files?.images) {

@@ -315,6 +315,12 @@ router.patch(
   // upload.array('images', 1),
   AuthorController.updateHotelInfo,
 );
+
+// router.patch('/update-hotel-info/:id', (req, res) => {
+//   console.log('Headers:', req.headers); // Check content-type
+//   console.log('Body:', req.body); // Should show the payload
+//   res.status(200).send('Check logs');
+// });
 router.delete('/delete-room/:id/', RoomController.deleteRoom);
 router.delete('/delete-hotel/:id/', HotelController.deleteHotel);
 
