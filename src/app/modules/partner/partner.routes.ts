@@ -72,7 +72,7 @@ router.get('/hotel/names', auth(), HotelController.getHotelsIds);
 router.post(
   '/hotel-images',
   auth(),
-  upload.array('images', 20),
+  // upload.array('images', 20),
   HotelController.createHotelImage,
 );
 router.delete('/hotel-images', HotelController.deleteHotelImage);

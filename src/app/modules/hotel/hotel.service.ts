@@ -26,6 +26,9 @@ import { convertDateFormat } from '../../../utils/utils';
 import { updateImageUrl } from '../../../utils/image_url';
 import { HotelUtils } from './hotel.utils';
 import mongoose from 'mongoose';
+import fs from 'fs';
+import path from 'path';
+
 //!Create hotel
 const createHotel = async (hotelData: any, authorData: any) => {
   const session = await mongoose.startSession();
@@ -115,28 +118,44 @@ const createHotelByAuthor = async (req: Request) => {
 //!
 //!Create Images
 const createHotelImage = async (req: Request) => {
-  const { files } = req;
-
   const hotelData = JSON.parse(req.body.data);
 
-  if (!files?.length) {
-    throw new ApiError(400, 'Files is empty');
+  if (!req.files || Object.keys(req.files).length === 0) {
+    throw new ApiError(400, 'No files were uploaded.');
   }
-  const hotel = await Hotel.findOne({ _id: hotelData });
-  // console.log(hotel);
-  //@ts-ignore
-  const imagePaths = files.map(file => ({
-    imageUrl: `/${file.path}`,
-    // orderBy: hotelData.orderBy,
-  }));
 
-  await asyncForEach(imagePaths, async (image: any) => {
-    //@ts-ignore
-    hotel.images.push(image);
-    //@ts-ignore
-    await hotel.save();
-    return hotel;
+  const files = Array.isArray(req.files.images)
+    ? req.files.images
+    : [req.files.images];
+
+  const hotel = await Hotel.findById(hotelData.hotelId);
+  if (!hotel) {
+    throw new ApiError(404, 'Hotel not found.');
+  }
+
+  const uploadDirectory = path.join(process.cwd(), 'uploads');
+  if (!fs.existsSync(uploadDirectory)) {
+    fs.mkdirSync(uploadDirectory, { recursive: true });
+  }
+
+  const imagePaths = files.map(file => {
+    const uniqueFilename = `FARE.BD-${Date.now()}-${Math.round(
+      Math.random() * 1e9,
+    )}${path.extname(file.name)}`;
+    const filePath = path.join(uploadDirectory, uniqueFilename);
+
+    fs.writeFileSync(filePath, file.data);
+
+    return `/uploads/${uniqueFilename}`;
   });
+
+  if (!Array.isArray(hotel.images)) {
+    (hotel.images as string[]) = []; // Explicitly cast to string[]
+  }
+  hotel.images.push(...imagePaths); // Push image paths
+  await hotel.save();
+
+  return hotel;
 };
 //! Get hotel Images
 const hotelImages = async (id: string) => {
@@ -154,7 +173,8 @@ const hotelImages = async (id: string) => {
   };
   return updatedResult;
 };
-//!
+
+//--------------------get hotel--------------!
 const getHotels = async (
   filters: hotelFilters,
   paginationOptions: IPaginationOptions,
