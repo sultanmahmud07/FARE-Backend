@@ -32,6 +32,8 @@ export const createHotel = async (req: Request, res: Response) => {
     // Save the file locally
     const uniqueFilename = `FARE.BD-${Date.now()}-${file.name}`;
     const filePath = path.join(uploadDirectory, uniqueFilename);
+    console.log(filePath);
+
     await fs.promises.writeFile(filePath, file.data);
 
     // Parse hotel and author data
