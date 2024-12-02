@@ -14,7 +14,7 @@ import mongoose from 'mongoose';
 import * as fs from 'fs';
 import path from 'path';
 
-const uploadDirectory = path.join(__dirname, '../uploads/');
+const uploadDirectory = path.join(__dirname, '../../../../uploads/');
 
 // Ensure upload directory exists
 if (!fs.existsSync(uploadDirectory)) {
