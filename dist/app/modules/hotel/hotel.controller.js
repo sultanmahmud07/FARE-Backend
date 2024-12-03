@@ -154,24 +154,35 @@ const getHotelAndRooms = (0, catchasync_1.default)((req, res) => __awaiter(void 
 const createHotelImage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     var _b;
     try {
-        const files = (_b = req.files) === null || _b === void 0 ? void 0 : _b.images;
+        let files = Array.isArray(req.files) ? req.files : (_b = req.files) === null || _b === void 0 ? void 0 : _b.images;
         if (!files) {
-            throw new ApiError_1.default(400, 'Files cannot be empty');
+            return res
+                .status(400)
+                .json({ success: false, message: 'Files cannot be empty' });
+        }
+        // If it's a single file, make it an array
+        if (!Array.isArray(files)) {
+            files = [files];
         }
         const hotelId = req.body.data;
         console.log(hotelId);
         if (!hotelId) {
             throw new ApiError_1.default(400, 'Hotel ID is required');
         }
-        // Find the hotel by ID
-        const hotel = yield hotel_model_1.Hotel.findById(hotelId);
-        if (!hotel) {
-            throw new ApiError_1.default(404, 'Hotel not found');
+        const cleanedHotelId = hotelId.replace(/['"]+/g, '').trim();
+        // Validate if the cleaned ID is a valid ObjectId
+        if (!mongoose_1.default.Types.ObjectId.isValid(cleanedHotelId)) {
+            throw new ApiError_1.default(400, 'Invalid Hotel ID');
         }
-        console.log(hotel);
+        // // Find the hotel by ID
+        // const hotel = await Hotel.findById(cleanedHotelId);
+        // if (!hotel) {
+        //   throw new ApiError(404, 'Hotel not found');
+        // }
+        // console.log(hotel);
         // Process uploaded files
         //@ts-ignore
-        const imagePaths = files.map(file => {
+        const imagePaths = files.map((file, index) => {
             const originalname = file.originalname || 'default.png';
             const extension = path_1.default.extname(originalname);
             if (!extension) {
@@ -184,12 +195,18 @@ const createHotelImage = (req, res) => __awaiter(void 0, void 0, void 0, functio
                 fs.mkdirSync(uploadDirectory, { recursive: true });
             }
             fs.writeFileSync(filePath, file.data);
-            return { imageUrl: `/uploads/${uniqueFilename}` };
+            return {
+                imageUrl: `/uploads/${uniqueFilename}`,
+                orderBy: index + 1, // Optional field for image order (you can adjust this as needed)
+            };
         });
         console.log(imagePaths);
         // Save image paths to the database
-        hotel.images.push(...imagePaths);
-        yield hotel.save();
+        // hotel.images.push(...imagePaths);
+        // await hotel.save();
+        yield hotel_model_1.Hotel.updateOne({ _id: cleanedHotelId }, // Find the hotel by its ID
+        { $push: { images: { $each: imagePaths } } });
+        const hotel = yield hotel_model_1.Hotel.findById(cleanedHotelId);
         return res.status(200).json({
             success: true,
             message: 'Hotel images uploaded successfully',

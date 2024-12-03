@@ -131,10 +131,17 @@ const getHotelAndRooms = catchAsync(async (req: Request, res: Response) => {
 //!
 const createHotelImage = async (req: Request, res: Response) => {
   try {
-    const files = req.files?.images;
+    let files = Array.isArray(req.files) ? req.files : req.files?.images;
 
     if (!files) {
-      throw new ApiError(400, 'Files cannot be empty');
+      return res
+        .status(400)
+        .json({ success: false, message: 'Files cannot be empty' });
+    }
+
+    // If it's a single file, make it an array
+    if (!Array.isArray(files)) {
+      files = [files];
     }
 
     const hotelId = req.body.data;
@@ -148,16 +155,16 @@ const createHotelImage = async (req: Request, res: Response) => {
     if (!mongoose.Types.ObjectId.isValid(cleanedHotelId)) {
       throw new ApiError(400, 'Invalid Hotel ID');
     }
-    // Find the hotel by ID
-    const hotel = await Hotel.findById(cleanedHotelId);
-    if (!hotel) {
-      throw new ApiError(404, 'Hotel not found');
-    }
-    console.log(hotel);
+    // // Find the hotel by ID
+    // const hotel = await Hotel.findById(cleanedHotelId);
+    // if (!hotel) {
+    //   throw new ApiError(404, 'Hotel not found');
+    // }
+    // console.log(hotel);
 
     // Process uploaded files
     //@ts-ignore
-    const imagePaths = files.map(file => {
+    const imagePaths = files.map((file: any, index: number) => {
       const originalname = file.originalname || 'default.png';
       const extension = path.extname(originalname);
       if (!extension) {
@@ -172,14 +179,24 @@ const createHotelImage = async (req: Request, res: Response) => {
       }
       fs.writeFileSync(filePath, file.data);
 
-      return { imageUrl: `/uploads/${uniqueFilename}` };
+      return {
+        imageUrl: `/uploads/${uniqueFilename}`,
+        orderBy: index + 1, // Optional field for image order (you can adjust this as needed)
+      };
     });
 
     console.log(imagePaths);
 
     // Save image paths to the database
-    hotel.images.push(...imagePaths);
-    await hotel.save();
+    // hotel.images.push(...imagePaths);
+    // await hotel.save();
+
+    await Hotel.updateOne(
+      { _id: cleanedHotelId }, // Find the hotel by its ID
+      { $push: { images: { $each: imagePaths } } }, // Add multiple images using $each
+    );
+
+    const hotel = await Hotel.findById(cleanedHotelId);
 
     return res.status(200).json({
       success: true,
