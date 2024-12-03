@@ -142,9 +142,14 @@ const createHotelImage = async (req: Request, res: Response) => {
     if (!hotelId) {
       throw new ApiError(400, 'Hotel ID is required');
     }
+    const cleanedHotelId = hotelId.replace(/['"]+/g, '').trim();
 
+    // Validate if the cleaned ID is a valid ObjectId
+    if (!mongoose.Types.ObjectId.isValid(cleanedHotelId)) {
+      throw new ApiError(400, 'Invalid Hotel ID');
+    }
     // Find the hotel by ID
-    const hotel = await Hotel.findById(hotelId);
+    const hotel = await Hotel.findById(cleanedHotelId);
     if (!hotel) {
       throw new ApiError(404, 'Hotel not found');
     }
