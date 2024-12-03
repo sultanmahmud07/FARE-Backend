@@ -19,6 +19,12 @@ const room_service_1 = require("./room.service");
 const pick_1 = __importDefault(require("../../../shared/pick"));
 const pagination_1 = __importDefault(require("../../../constants/pagination"));
 const room_constants_1 = require("./room.constants");
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
+const room_model_1 = require("./room.model");
+const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
+const mongoose_1 = __importDefault(require("mongoose"));
+const generateId_1 = require("../../../utils/generateId");
 //! Room Category
 const createCategory = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const data = req.body;
@@ -87,13 +93,66 @@ const deleteRoomCategory = (0, catchasync_1.default)((req, res) => __awaiter(voi
 }));
 //!
 const createRoom = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const result = yield room_service_1.RoomService.createRoom(req);
-    (0, sendResponse_1.default)(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Room created successfully',
-        data: result,
-    });
+    var _a;
+    try {
+        let files = Array.isArray(req.files) ? req.files : (_a = req.files) === null || _a === void 0 ? void 0 : _a.images;
+        // Ensure there are files in the request
+        if (!files) {
+            return res.status(400).json({ message: 'No images uploaded' });
+        }
+        // If it's a single file, make it an array
+        if (!Array.isArray(files)) {
+            files = [files];
+        }
+        // Parse room data from the request body (assuming it's JSON)
+        const roomData = JSON.parse(req.body.data);
+        // Create a new room object using the room data (excluding images initially)
+        const roomId = (0, generateId_1.GenerateRoomId)();
+        // const room = await Room.create(roomData);
+        const room = yield room_model_1.Room.create(Object.assign(Object.assign({}, roomData), { roomId }));
+        console.log(room);
+        // Ensure the directory exists for saving images
+        const uploadDirectory = path_1.default.join(process.cwd(), 'uploads'); // Change to your desired folder path
+        if (!fs_1.default.existsSync(uploadDirectory)) {
+            fs_1.default.mkdirSync(uploadDirectory, { recursive: true });
+        }
+        // Process each uploaded file and save it to the directory
+        const imagePaths = files.map((file) => {
+            const originalname = file.originalname || 'default.png';
+            const extension = path_1.default.extname(originalname);
+            if (!extension) {
+                throw new ApiError_1.default(400, 'Invalid file extension');
+            }
+            const uniqueFilename = `FARE.BD-${Date.now()}-${extension}`;
+            const filePath = path_1.default.join(uploadDirectory, uniqueFilename);
+            // Ensure the directory exists and save the file
+            if (!fs_1.default.existsSync(uploadDirectory)) {
+                fs_1.default.mkdirSync(uploadDirectory, { recursive: true });
+            }
+            fs_1.default.writeFileSync(filePath, file.data);
+            return {
+                imageUrl: `/uploads/${uniqueFilename}`,
+                _id: new mongoose_1.default.Types.ObjectId(),
+            };
+        });
+        // Save the image URLs to the room document
+        yield room_model_1.Room.updateOne({ _id: room._id }, // Find the hotel by its ID
+        { $push: { images: { $each: imagePaths } } });
+        console.log(imagePaths);
+        // Send a response with the room data, including the image URLs
+        return res.status(200).json({
+            success: true,
+            message: 'Room created successfully with images',
+            data: room,
+        });
+    }
+    catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: error instanceof Error ? error.message : 'An unexpected error occurred',
+        });
+    }
 }));
 //!
 const getRoomByCategory = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {

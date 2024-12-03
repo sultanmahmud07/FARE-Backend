@@ -6,7 +6,15 @@ import pick from '../../../shared/pick';
 import paginationFields from '../../../constants/pagination';
 import { IRoom } from './room.interface';
 import { roomFilterableFields } from './room.constants';
-
+import fs from 'fs';
+import path from 'path';
+import { Room } from './room.model';
+import ApiError from '../../../errors/ApiError';
+import mongoose from 'mongoose';
+import {
+  // GenerateRoomCategoryId,
+  GenerateRoomId,
+} from '../../../utils/generateId';
 //! Room Category
 const createCategory = catchAsync(async (req: Request, res: Response) => {
   const data = req.body;
@@ -75,13 +83,76 @@ const deleteRoomCategory = catchAsync(async (req: Request, res: Response) => {
 });
 //!
 const createRoom = catchAsync(async (req: Request, res: Response) => {
-  const result = await RoomService.createRoom(req);
-  sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: 'Room created successfully',
-    data: result,
-  });
+  try {
+    let files = Array.isArray(req.files) ? req.files : req.files?.images;
+
+    // Ensure there are files in the request
+    if (!files) {
+      return res.status(400).json({ message: 'No images uploaded' });
+    }
+
+    // If it's a single file, make it an array
+    if (!Array.isArray(files)) {
+      files = [files];
+    }
+
+    // Parse room data from the request body (assuming it's JSON)
+    const roomData = JSON.parse(req.body.data);
+
+    // Create a new room object using the room data (excluding images initially)
+    const roomId = GenerateRoomId();
+    // const room = await Room.create(roomData);
+    const room = await Room.create({ ...roomData, roomId });
+    console.log(room);
+
+    // Ensure the directory exists for saving images
+    const uploadDirectory = path.join(process.cwd(), 'uploads'); // Change to your desired folder path
+    if (!fs.existsSync(uploadDirectory)) {
+      fs.mkdirSync(uploadDirectory, { recursive: true });
+    }
+
+    // Process each uploaded file and save it to the directory
+    const imagePaths = files.map((file: any) => {
+      const originalname = file.originalname || 'default.png';
+      const extension = path.extname(originalname);
+      if (!extension) {
+        throw new ApiError(400, 'Invalid file extension');
+      }
+      const uniqueFilename = `FARE.BD-${Date.now()}-${extension}`;
+      const filePath = path.join(uploadDirectory, uniqueFilename);
+
+      // Ensure the directory exists and save the file
+      if (!fs.existsSync(uploadDirectory)) {
+        fs.mkdirSync(uploadDirectory, { recursive: true });
+      }
+      fs.writeFileSync(filePath, file.data);
+
+      return {
+        imageUrl: `/uploads/${uniqueFilename}`,
+        _id: new mongoose.Types.ObjectId(),
+      };
+    });
+    // Save the image URLs to the room document
+    await Room.updateOne(
+      { _id: room._id }, // Find the hotel by its ID
+      { $push: { images: { $each: imagePaths } } }, // Add multiple images using $each
+    );
+
+    console.log(imagePaths);
+    // Send a response with the room data, including the image URLs
+    return res.status(200).json({
+      success: true,
+      message: 'Room created successfully with images',
+      data: room,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message:
+        error instanceof Error ? error.message : 'An unexpected error occurred',
+    });
+  }
 });
 //!
 const getRoomByCategory = catchAsync(async (req: Request, res: Response) => {

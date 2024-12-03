@@ -96,7 +96,7 @@ router.get('/categories/:id', auth(), RoomController.getRoomCategory);
 router.post(
   '/create-room',
   auth(),
-  upload.array('images', 20),
+  // upload.array('images', 20),
   RoomController.createRoom,
 );
 
