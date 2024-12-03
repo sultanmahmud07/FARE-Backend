@@ -15,6 +15,14 @@ import {
   // GenerateRoomCategoryId,
   GenerateRoomId,
 } from '../../../utils/generateId';
+
+const uploadDirectory = path.join(process.cwd(), 'uploads');
+
+// Ensure upload directory exists
+if (!fs.existsSync(uploadDirectory)) {
+  fs.mkdirSync(uploadDirectory, { recursive: true });
+}
+
 //! Room Category
 const createCategory = catchAsync(async (req: Request, res: Response) => {
   const data = req.body;
@@ -183,13 +191,76 @@ const getRooms = catchAsync(async (req: Request, res: Response) => {
 });
 //!
 const addRoomImage = catchAsync(async (req: Request, res: Response) => {
-  const result = await RoomService.addRoomImage(req);
-  sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: 'Room images added successfully',
-    data: result,
-  });
+  try {
+    let files = Array.isArray(req.files) ? req.files : req.files?.images;
+
+    if (!files) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'Files cannot be empty' });
+    }
+
+    // If it's a single file, make it an array
+    if (!Array.isArray(files)) {
+      files = [files];
+    }
+
+    const roomId = req.body.data;
+    console.log(roomId);
+    if (!roomId) {
+      throw new ApiError(400, 'Room ID is required');
+    }
+    const cleanedHotelId = roomId.replace(/['"]+/g, '').trim();
+
+    // Validate if the cleaned ID is a valid ObjectId
+    if (!mongoose.Types.ObjectId.isValid(cleanedHotelId)) {
+      throw new ApiError(400, 'Invalid room ID');
+    }
+
+    //@ts-ignore
+    const imagePaths = files.map((file: any) => {
+      const originalname = file.originalname || 'default.png';
+      const extension = path.extname(originalname);
+      if (!extension) {
+        throw new ApiError(400, 'Invalid file extension');
+      }
+      const uniqueFilename = `FARE.BD-${Date.now()}-${extension}`;
+      const filePath = path.join(uploadDirectory, uniqueFilename);
+
+      // Ensure the directory exists and save the file
+      if (!fs.existsSync(uploadDirectory)) {
+        fs.mkdirSync(uploadDirectory, { recursive: true });
+      }
+      fs.writeFileSync(filePath, file.data);
+
+      return {
+        imageUrl: `/uploads/${uniqueFilename}`,
+        _id: new mongoose.Types.ObjectId(), // Optional field for image order (you can adjust this as needed)
+      };
+    });
+
+    console.log(imagePaths);
+
+    await Room.updateOne(
+      { _id: cleanedHotelId }, // Find the hotel by its ID
+      { $push: { images: { $each: imagePaths } } }, // Add multiple images using $each
+    );
+
+    const hotel = await Room.findById(cleanedHotelId);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Room images uploaded successfully',
+      data: hotel,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message:
+        error instanceof Error ? error.message : 'An unknown error occurred',
+    });
+  }
 });
 //!
 const deleteRoom = catchAsync(async (req: Request, res: Response) => {

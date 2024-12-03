@@ -34,7 +34,7 @@ import {
 import {
   blogUpload,
   couponUpload,
-  upload,
+  // upload,
   profileUpload,
   promotionUpload,
 } from '../../../utils/multer';
@@ -103,8 +103,7 @@ router.post(
 router.post(
   '/room-images',
   auth(),
-  upload.array('images', 20),
-
+  // upload.array('images', 20),
   RoomController.addRoomImage,
 );
 

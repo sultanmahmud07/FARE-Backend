@@ -36,7 +36,9 @@ router.get('/categories/:id', (0, auth_1.default)(), partnerImport_1.RoomControl
 router.post('/create-room', (0, auth_1.default)(), 
 // upload.array('images', 20),
 partnerImport_1.RoomController.createRoom);
-router.post('/room-images', (0, auth_1.default)(), multer_1.upload.array('images', 20), partnerImport_1.RoomController.addRoomImage);
+router.post('/room-images', (0, auth_1.default)(), 
+// upload.array('images', 20),
+partnerImport_1.RoomController.addRoomImage);
 //! Global Hotel and Room Facilities
 router.get('/hotel-facilities', (0, auth_1.default)(), partnerImport_1.HotelFacilityController.getAllHotelFacilities);
 router.get('/room-facilities', (0, auth_1.default)(), partnerImport_1.RoomFacilityController.getAllRoomFacilities);
