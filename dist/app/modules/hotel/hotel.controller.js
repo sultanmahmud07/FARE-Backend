@@ -35,7 +35,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.HotelController = exports.createHotel = void 0;
+exports.HotelController = void 0;
 const catchasync_1 = __importDefault(require("../../../shared/catchasync"));
 const sendResponse_1 = __importDefault(require("../../../shared/sendResponse"));
 const hotel_service_1 = require("./hotel.service");
@@ -47,7 +47,8 @@ const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
 const mongoose_1 = __importDefault(require("mongoose"));
 const fs = __importStar(require("fs"));
 const path_1 = __importDefault(require("path"));
-const uploadDirectory = path_1.default.join(__dirname, '../uploads/');
+// const { ObjectId } = mongoose.Types;
+const uploadDirectory = path_1.default.join(process.cwd(), 'uploads');
 // Ensure upload directory exists
 if (!fs.existsSync(uploadDirectory)) {
     fs.mkdirSync(uploadDirectory, { recursive: true });
@@ -64,6 +65,7 @@ const createHotel = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         // Save the file locally
         const uniqueFilename = `FARE.BD-${Date.now()}-${file.name}`;
         const filePath = path_1.default.join(uploadDirectory, uniqueFilename);
+        console.log(filePath);
         yield fs.promises.writeFile(filePath, file.data);
         // Parse hotel and author data
         const hotelData = JSON.parse(req.body.hotelData);
@@ -90,7 +92,6 @@ const createHotel = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         });
     }
 });
-exports.createHotel = createHotel;
 //!
 const updateHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const data = req.body;
@@ -150,15 +151,59 @@ const getHotelAndRooms = (0, catchasync_1.default)((req, res) => __awaiter(void 
     });
 }));
 //!
-const createHotelImage = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const result = yield hotel_service_1.HotelService.createHotelImage(req);
-    (0, sendResponse_1.default)(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Hotel images added successfully',
-        data: result,
-    });
-}));
+const createHotelImage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _b;
+    try {
+        const files = (_b = req.files) === null || _b === void 0 ? void 0 : _b.images;
+        if (!files) {
+            throw new ApiError_1.default(400, 'Files cannot be empty');
+        }
+        const hotelId = req.body.data;
+        console.log(hotelId);
+        if (!hotelId) {
+            throw new ApiError_1.default(400, 'Hotel ID is required');
+        }
+        // Find the hotel by ID
+        const hotel = yield hotel_model_1.Hotel.findById(hotelId);
+        if (!hotel) {
+            throw new ApiError_1.default(404, 'Hotel not found');
+        }
+        console.log(hotel);
+        // Process uploaded files
+        //@ts-ignore
+        const imagePaths = files.map(file => {
+            const originalname = file.originalname || 'default.png';
+            const extension = path_1.default.extname(originalname);
+            if (!extension) {
+                throw new ApiError_1.default(400, 'Invalid file extension');
+            }
+            const uniqueFilename = `FARE.BD-${Date.now()}-${extension}`;
+            const filePath = path_1.default.join(uploadDirectory, uniqueFilename);
+            // Ensure the directory exists and save the file
+            if (!fs.existsSync(uploadDirectory)) {
+                fs.mkdirSync(uploadDirectory, { recursive: true });
+            }
+            fs.writeFileSync(filePath, file.data);
+            return { imageUrl: `/uploads/${uniqueFilename}` };
+        });
+        console.log(imagePaths);
+        // Save image paths to the database
+        hotel.images.push(...imagePaths);
+        yield hotel.save();
+        return res.status(200).json({
+            success: true,
+            message: 'Hotel images uploaded successfully',
+            data: hotel,
+        });
+    }
+    catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: error instanceof Error ? error.message : 'An unknown error occurred',
+        });
+    }
+});
 //!
 const deleteHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { id } = req.params;
@@ -268,7 +313,7 @@ const manageHotelLocation = (req, res) => __awaiter(void 0, void 0, void 0, func
     });
 });
 exports.HotelController = {
-    createHotel: exports.createHotel,
+    createHotel,
     createHotelImage,
     deleteHotel,
     deleteHotelImage,

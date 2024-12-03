@@ -32,7 +32,6 @@ const hotel_model_1 = require("./hotel.model");
 const author_model_1 = require("../author/author.model");
 const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
 const generateId_1 = require("../../../utils/generateId");
-const asyncForEach_1 = require("../../../utils/asyncForEach");
 const paginationHelper_1 = require("../../../helpers/paginationHelper");
 const hotel_constants_1 = require("./hotel.constants");
 const location_model_1 = __importDefault(require("../location/location.model"));
@@ -107,28 +106,61 @@ const createHotelByAuthor = (req) => __awaiter(void 0, void 0, void 0, function*
     }
 });
 //!
+// const uploadDirectory = path.join(process.cwd(), 'uploads');
+// // Ensure upload directory exists
+// if (!fs.existsSync(uploadDirectory)) {
+//   fs.mkdirSync(uploadDirectory, { recursive: true });
+// }
 //!Create Images
-const createHotelImage = (req) => __awaiter(void 0, void 0, void 0, function* () {
-    const { files } = req;
-    const hotelData = JSON.parse(req.body.data);
-    if (!(files === null || files === void 0 ? void 0 : files.length)) {
-        throw new ApiError_1.default(400, 'Files is empty');
-    }
-    const hotel = yield hotel_model_1.Hotel.findOne({ _id: hotelData });
-    // console.log(hotel);
-    //@ts-ignore
-    const imagePaths = files.map(file => ({
-        imageUrl: `/${file.path}`,
-        // orderBy: hotelData.orderBy,
-    }));
-    yield (0, asyncForEach_1.asyncForEach)(imagePaths, (image) => __awaiter(void 0, void 0, void 0, function* () {
-        //@ts-ignore
-        hotel.images.push(image);
-        //@ts-ignore
-        yield hotel.save();
-        return hotel;
-    }));
-});
+// const createHotelImage = async (req: Request, res: Response) => {
+//   const hotelId = req.body.hotelId; // Hotel ID from request
+//   const files = req.files; // Uploaded files
+//   if (!files || !Array.isArray(files) || files.length === 0) {
+//     return sendResponse(res, {
+//       statusCode: 400,
+//       success: false,
+//       message: 'No files were uploaded',
+//     });
+//   }
+//   // Handle image storage and database update
+//   try {
+//     const imagePaths: string[] = [];
+//     // Loop through the files and save them to the upload directory
+//     for (const file of files) {
+//       const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}-${
+//         file.originalname
+//       }`;
+//       const filePath = path.join(uploadDirectory, uniqueName);
+//       // Move the file to the specified directory
+//       fs.renameSync(file.path, filePath); // Assuming 'file.path' is a temporary path
+//       imagePaths.push(`/uploads/${uniqueName}`);
+//     }
+//     // Update the hotel document with the image paths
+//     const hotel = await Hotel.findById(hotelId);
+//     if (!hotel) {
+//       return sendResponse(res, {
+//         statusCode: 404,
+//         success: false,
+//         message: 'Hotel not found',
+//       });
+//     }
+//     hotel.images.push(...imagePaths);
+//     await hotel.save();
+//     return sendResponse(res, {
+//       statusCode: 200,
+//       success: true,
+//       message: 'Hotel images uploaded successfully',
+//       data: hotel,
+//     });
+//   } catch (error) {
+//     console.error('Error uploading hotel images:', error);
+//     return sendResponse(res, {
+//       statusCode: 500,
+//       success: false,
+//       message: 'Failed to upload images',
+//     });
+//   }
+// };
 //! Get hotel Images
 const hotelImages = (id) => __awaiter(void 0, void 0, void 0, function* () {
     const hotels = yield hotel_model_1.Hotel.findById(id);
@@ -145,7 +177,7 @@ const hotelImages = (id) => __awaiter(void 0, void 0, void 0, function* () {
     };
     return updatedResult;
 });
-//!
+//--------------------get hotel--------------!
 const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void 0, function* () {
     const { searchTerm, child, adult, minPrice, maxPrice, total_room, check_out_date, check_in_date } = filters, filtersData = __rest(filters, ["searchTerm", "child", "adult", "minPrice", "maxPrice", "total_room", "check_out_date", "check_in_date"]);
     const { page, limit, skip, sortBy, sortOrder } = paginationHelper_1.paginationHelpers.calculatePagination(paginationOptions);
@@ -619,7 +651,7 @@ const filtersDAta = () => __awaiter(void 0, void 0, void 0, function* () {
 });
 exports.HotelService = {
     createHotel,
-    createHotelImage,
+    // createHotelImage,
     deleteHotel,
     deleteHotelImage,
     getHotels,

@@ -14,6 +14,8 @@ import mongoose from 'mongoose';
 import * as fs from 'fs';
 import path from 'path';
 
+// const { ObjectId } = mongoose.Types;
+
 const uploadDirectory = path.join(process.cwd(), 'uploads');
 
 // Ensure upload directory exists
@@ -21,7 +23,7 @@ if (!fs.existsSync(uploadDirectory)) {
   fs.mkdirSync(uploadDirectory, { recursive: true });
 }
 //!
-export const createHotel = async (req: Request, res: Response) => {
+const createHotel = async (req: Request, res: Response) => {
   try {
     // Handle file upload
     const file = req.files?.images; // Assuming file is sent as `image`
@@ -127,15 +129,68 @@ const getHotelAndRooms = catchAsync(async (req: Request, res: Response) => {
   });
 });
 //!
-const createHotelImage = catchAsync(async (req: Request, res: Response) => {
-  const result = await HotelService.createHotelImage(req);
-  sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: 'Hotel images added successfully',
-    data: result,
-  });
-});
+const createHotelImage = async (req: Request, res: Response) => {
+  try {
+    const files = req.files?.images;
+
+    if (!files) {
+      throw new ApiError(400, 'Files cannot be empty');
+    }
+
+    const hotelId = req.body.data;
+    console.log(hotelId);
+    if (!hotelId) {
+      throw new ApiError(400, 'Hotel ID is required');
+    }
+
+    // Find the hotel by ID
+    const hotel = await Hotel.findById(hotelId);
+    if (!hotel) {
+      throw new ApiError(404, 'Hotel not found');
+    }
+    console.log(hotel);
+
+    // Process uploaded files
+    //@ts-ignore
+    const imagePaths = files.map(file => {
+      const originalname = file.originalname || 'default.png';
+      const extension = path.extname(originalname);
+      if (!extension) {
+        throw new ApiError(400, 'Invalid file extension');
+      }
+      const uniqueFilename = `FARE.BD-${Date.now()}-${extension}`;
+      const filePath = path.join(uploadDirectory, uniqueFilename);
+
+      // Ensure the directory exists and save the file
+      if (!fs.existsSync(uploadDirectory)) {
+        fs.mkdirSync(uploadDirectory, { recursive: true });
+      }
+      fs.writeFileSync(filePath, file.data);
+
+      return { imageUrl: `/uploads/${uniqueFilename}` };
+    });
+
+    console.log(imagePaths);
+
+    // Save image paths to the database
+    hotel.images.push(...imagePaths);
+    await hotel.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Hotel images uploaded successfully',
+      data: hotel,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message:
+        error instanceof Error ? error.message : 'An unknown error occurred',
+    });
+  }
+};
+
 //!
 const deleteHotel = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.params;

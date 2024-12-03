@@ -19,7 +19,9 @@ router.post('/logout', (0, auth_1.default)(), partnerImport_1.AuthorController.l
 router.get('/users/name', (0, auth_1.default)(), partnerImport_1.UserController.getUserIds);
 //!Hotel Management
 router.get('/hotel/names', (0, auth_1.default)(), partnerImport_1.HotelController.getHotelsIds);
-router.post('/hotel-images', (0, auth_1.default)(), multer_1.upload.array('images', 20), partnerImport_1.HotelController.createHotelImage);
+router.post('/hotel-images', (0, auth_1.default)(), 
+// upload.array('images', 20),
+partnerImport_1.HotelController.createHotelImage);
 router.delete('/hotel-images', partnerImport_1.HotelController.deleteHotelImage);
 //! Delete room image
 router.delete('/delete-room-image', partnerImport_1.RoomController.deleteSingleImage);
@@ -118,7 +120,14 @@ router.get('/hotel-info/:id', (0, auth_1.default)(), partnerImport_1.AuthorContr
 router.get('/hotel/:id', (0, auth_1.default)(), partnerImport_1.HotelController.getHotelById);
 router.get('/hotel-images/:id', (0, auth_1.default)(), partnerImport_1.HotelController.hotelImages);
 router.get('/hotel-location/:id', (0, auth_1.default)(), partnerImport_1.HotelController.hotelLocation);
-router.patch('/update-hotel-info/:id', (0, auth_1.default)(), multer_1.upload.array('images', 1), partnerImport_1.AuthorController.updateHotelInfo);
+router.patch('/update-hotel-info/:id', (0, auth_1.default)(), 
+// upload.array('images', 1),
+partnerImport_1.AuthorController.updateHotelInfo);
+// router.patch('/update-hotel-info/:id', (req, res) => {
+//   console.log('Headers:', req.headers); // Check content-type
+//   console.log('Body:', req.body); // Should show the payload
+//   res.status(200).send('Check logs');
+// });
 router.delete('/delete-room/:id/', partnerImport_1.RoomController.deleteRoom);
 router.delete('/delete-hotel/:id/', partnerImport_1.HotelController.deleteHotel);
 //! Add facilities in hotel and room

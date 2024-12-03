@@ -25,6 +25,7 @@ import { ExtraService } from '../extra-service/extra-service.model';
 import { convertDateFormat } from '../../../utils/utils';
 import { updateImageUrl } from '../../../utils/image_url';
 import { HotelUtils } from './hotel.utils';
+import sendResponse from '../../../shared/sendResponse';
 import mongoose from 'mongoose';
 import fs from 'fs';
 import path from 'path';
@@ -116,47 +117,71 @@ const createHotelByAuthor = async (req: Request) => {
   }
 };
 //!
+
+// const uploadDirectory = path.join(process.cwd(), 'uploads');
+
+// // Ensure upload directory exists
+// if (!fs.existsSync(uploadDirectory)) {
+//   fs.mkdirSync(uploadDirectory, { recursive: true });
+// }
 //!Create Images
-const createHotelImage = async (req: Request) => {
-  const hotelData = JSON.parse(req.body.data);
+// const createHotelImage = async (req: Request, res: Response) => {
+//   const hotelId = req.body.hotelId; // Hotel ID from request
+//   const files = req.files; // Uploaded files
 
-  if (!req.files || Object.keys(req.files).length === 0) {
-    throw new ApiError(400, 'No files were uploaded.');
-  }
+//   if (!files || !Array.isArray(files) || files.length === 0) {
+//     return sendResponse(res, {
+//       statusCode: 400,
+//       success: false,
+//       message: 'No files were uploaded',
+//     });
+//   }
 
-  const files = Array.isArray(req.files.images)
-    ? req.files.images
-    : [req.files.images];
+//   // Handle image storage and database update
+//   try {
+//     const imagePaths: string[] = [];
 
-  const hotel = await Hotel.findById(hotelData.hotelId);
-  if (!hotel) {
-    throw new ApiError(404, 'Hotel not found.');
-  }
+//     // Loop through the files and save them to the upload directory
+//     for (const file of files) {
+//       const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}-${
+//         file.originalname
+//       }`;
+//       const filePath = path.join(uploadDirectory, uniqueName);
 
-  const uploadDirectory = path.join(process.cwd(), 'uploads');
-  if (!fs.existsSync(uploadDirectory)) {
-    fs.mkdirSync(uploadDirectory, { recursive: true });
-  }
+//       // Move the file to the specified directory
+//       fs.renameSync(file.path, filePath); // Assuming 'file.path' is a temporary path
 
-  const imagePaths = files.map(file => {
-    const uniqueFilename = `FARE.BD-${Date.now()}-${Math.round(
-      Math.random() * 1e9,
-    )}${path.extname(file.name)}`;
-    const filePath = path.join(uploadDirectory, uniqueFilename);
+//       imagePaths.push(`/uploads/${uniqueName}`);
+//     }
 
-    fs.writeFileSync(filePath, file.data);
+//     // Update the hotel document with the image paths
+//     const hotel = await Hotel.findById(hotelId);
+//     if (!hotel) {
+//       return sendResponse(res, {
+//         statusCode: 404,
+//         success: false,
+//         message: 'Hotel not found',
+//       });
+//     }
 
-    return `/uploads/${uniqueFilename}`;
-  });
+//     hotel.images.push(...imagePaths);
+//     await hotel.save();
 
-  if (!Array.isArray(hotel.images)) {
-    (hotel.images as string[]) = []; // Explicitly cast to string[]
-  }
-  hotel.images.push(...imagePaths); // Push image paths
-  await hotel.save();
-
-  return hotel;
-};
+//     return sendResponse(res, {
+//       statusCode: 200,
+//       success: true,
+//       message: 'Hotel images uploaded successfully',
+//       data: hotel,
+//     });
+//   } catch (error) {
+//     console.error('Error uploading hotel images:', error);
+//     return sendResponse(res, {
+//       statusCode: 500,
+//       success: false,
+//       message: 'Failed to upload images',
+//     });
+//   }
+// };
 //! Get hotel Images
 const hotelImages = async (id: string) => {
   const hotels = await Hotel.findById(id);
@@ -788,7 +813,7 @@ const filtersDAta = async () => {
 
 export const HotelService = {
   createHotel,
-  createHotelImage,
+  // createHotelImage,
   deleteHotel,
   deleteHotelImage,
   getHotels,

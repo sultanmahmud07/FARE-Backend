@@ -156,30 +156,16 @@ const updateProfile = (id, payload, req) => __awaiter(void 0, void 0, void 0, fu
         return result;
     }
 });
-const updateHotelInfo = (id, payload, req) => __awaiter(void 0, void 0, void 0, function* () {
-    const { files } = req;
+const updateHotelInfo = (id, payload) => __awaiter(void 0, void 0, void 0, function* () {
     const isExist = yield hotel_model_1.Hotel.findById(id);
     if (!isExist) {
-        throw new ApiError_1.default(404, 'Hotel Not Found');
+        throw new ApiError_1.default(404, 'Hotel not found');
     }
-    //@ts-ignore
-    if ((files === null || files === void 0 ? void 0 : files.length) > 0) {
-        console.log('hotel image files....................', files);
-        const result = yield hotel_model_1.Hotel.findOneAndUpdate({ _id: id }, {
-            //@ts-ignore
-            logo: `/${files[0].path}`,
-        }, {
-            new: true,
-        });
-        return result;
-    }
-    else {
-        const hotelData = JSON.parse(req.body.data);
-        const result = yield hotel_model_1.Hotel.findOneAndUpdate({ _id: id }, Object.assign({}, hotelData), {
-            new: true,
-        });
-        return result;
-    }
+    // Update the hotel info
+    const updatedHotel = yield hotel_model_1.Hotel.findByIdAndUpdate(id, payload, {
+        new: true,
+    });
+    return updatedHotel;
 });
 const authorProfile = (id) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;

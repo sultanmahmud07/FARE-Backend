@@ -28,6 +28,8 @@ const sendResponse_1 = __importDefault(require("../../../shared/sendResponse"));
 const config_1 = __importDefault(require("../../../config"));
 const catchasync_1 = __importDefault(require("../../../shared/catchasync"));
 const author_service_1 = require("./author.service");
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
 const loginAuthor = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const loginData = __rest(req.body, []);
     const result = yield author_service_1.AuthorService.loginAuthor(loginData);
@@ -121,16 +123,50 @@ const getHotelByAuthor = (0, catchasync_1.default)((req, res) => __awaiter(void 
         data: result,
     });
 }));
+//----------------Update hotel info-----------------
+const uploadDirectory = path_1.default.join(process.cwd(), 'uploads/');
+// Ensure the upload directory exists
+if (!fs_1.default.existsSync(uploadDirectory)) {
+    fs_1.default.mkdirSync(uploadDirectory, { recursive: true });
+}
 const updateHotelInfo = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const id = req.params.id;
-    const data = req.body;
-    const result = yield author_service_1.AuthorService.updateHotelInfo(id, data, req);
-    (0, sendResponse_1.default)(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Hotel info update Successful!',
-        data: result,
-    });
+    var _a;
+    try {
+        const id = req.params.id;
+        // Check if a file is uploaded
+        let logoPath = null;
+        if ((_a = req.files) === null || _a === void 0 ? void 0 : _a.images) {
+            const file = req.files.images; // Assuming file is sent as `image`
+            if (!Array.isArray(file)) {
+                const uniqueFilename = `FARE.BD-${Date.now()}-${file.name}`;
+                logoPath = path_1.default.join(uploadDirectory, uniqueFilename);
+                yield fs_1.default.promises.writeFile(logoPath, file.data);
+                logoPath = `/uploads/${uniqueFilename}`; // Adjust for relative URL
+            }
+        }
+        // Parse the payload data from the request body
+        const data = req.body.data ? JSON.parse(req.body.data) : {};
+        // Add logo path to payload if a file was uploaded
+        if (logoPath) {
+            data.logo = logoPath;
+        }
+        // Call service to update the hotel info
+        const result = yield author_service_1.AuthorService.updateHotelInfo(id, data);
+        (0, sendResponse_1.default)(res, {
+            statusCode: 200,
+            success: true,
+            message: 'Hotel info updated successfully!',
+            data: result,
+        });
+    }
+    catch (error) {
+        console.error(error);
+        (0, sendResponse_1.default)(res, {
+            statusCode: 500,
+            success: false,
+            message: error instanceof Error ? error.message : 'An unknown error occurred',
+        });
+    }
 }));
 exports.AuthorController = {
     loginAuthor,
