@@ -303,82 +303,6 @@ const bookings = async (payload: any) => {
               await Promise.all(roomUpdatePromises);
             }
 
-            //----------------------  booking Paid messsage --------------------------------------
-            if (result[0]?.paymentStatus === 'paid') {
-              const booking_id = result[0]?.bookingId;
-
-              // Define the details for the confirmed booking
-              const PaidBookingInfo = {
-                userName,
-                userEmail,
-                date,
-                userNumber,
-                check_in_date,
-                check_out_date,
-                totalPrice,
-                bookingInfo,
-                // @ts-ignore
-                hotelName: hotel[0]?.name,
-                bookingId: booking_id,
-                number_of_guests: totalNumberOfGuest,
-                quantity,
-                services: serviceDetails.map((service: any) => service.title),
-                address,
-                totalNights,
-              };
-
-              const paidHtmlContent = bookingPaidPDF(PaidBookingInfo, roomData); // A function to generate the HTML content for the paid booking PDF
-
-              const paidMessage = `
-            Hello ${userName},
-            Thank you for your payment. Your booking has been confirmed.
-            Booking ID: ${booking_id}
-            Total Amount: BDT ${totalPrice}
-            Status: PAID
-            Enjoy your stay!
-            -
-            Fare.com.bd
-            `;
-
-              const subject = `Booking Confirmation - Fare.com.bd`;
-
-              // Send the email with the booking confirmation
-              await generateSendPdfToEmail(
-                booking_id,
-                paidHtmlContent,
-                userEmail as string,
-                subject,
-                paidMessage,
-              );
-
-              // Send the PDF via WhatsApp
-              generatePDFAndSendViaWhatsApp(
-                paidHtmlContent,
-                booking_id,
-                userNumber,
-                paidMessage,
-              )
-                .then(response => {
-                  console.log(
-                    'Paid booking PDF sent via WhatsApp successfully',
-                    response,
-                  );
-                })
-                .catch(error => {
-                  console.error(
-                    'Error sending paid booking PDF via WhatsApp',
-                    error,
-                  );
-                });
-
-              // Optionally, send an SMS notification
-              const smsPayload = {
-                sms: paidMessage,
-                number: userNumber,
-              };
-              sendSms(smsPayload);
-            }
-
             //----------------------  booking cancelling messsage --------------------------------------
 
             const booking_id = result[0]?.bookingId;
@@ -504,6 +428,80 @@ Fare.com.bd
           console.error('Error generating and sending PDF via WhatsApp', error);
         });
     }
+
+    //----------------------  booking Paid messsage --------------------------------------
+    if (result[0]?.paymentStatus === 'paid') {
+      const booking_id = result[0]?.bookingId;
+
+      // Define the details for the confirmed booking
+      const PaidBookingInfo = {
+        userName,
+        userEmail,
+        date,
+        userNumber,
+        check_in_date,
+        check_out_date,
+        totalPrice,
+        bookingInfo,
+        // @ts-ignore
+        hotelName: hotel[0]?.name,
+        bookingId: booking_id,
+        number_of_guests: totalNumberOfGuest,
+        quantity,
+        services: serviceDetails.map((service: any) => service.title),
+        address,
+        totalNights,
+      };
+
+      const paidHtmlContent = bookingPaidPDF(PaidBookingInfo, roomData); // A function to generate the HTML content for the paid booking PDF
+
+      const paidMessage = `
+    Hello ${userName},
+    Thank you for your payment. Your booking has been confirmed.
+    Booking ID: ${booking_id}
+    Total Amount: BDT ${totalPrice}
+    Status: PAID
+    Enjoy your stay!
+    -
+    Fare.com.bd
+    `;
+
+      const subject = `Booking Confirmation - Fare.com.bd`;
+
+      // Send the email with the booking confirmation
+      await generateSendPdfToEmail(
+        booking_id,
+        paidHtmlContent,
+        userEmail as string,
+        subject,
+        paidMessage,
+      );
+
+      // Send the PDF via WhatsApp
+      generatePDFAndSendViaWhatsApp(
+        paidHtmlContent,
+        booking_id,
+        userNumber,
+        paidMessage,
+      )
+        .then(response => {
+          console.log(
+            'Paid booking PDF sent via WhatsApp successfully',
+            response,
+          );
+        })
+        .catch(error => {
+          console.error('Error sending paid booking PDF via WhatsApp', error);
+        });
+
+      // Optionally, send an SMS notification
+      const smsPayload = {
+        sms: paidMessage,
+        number: userNumber,
+      };
+      sendSms(smsPayload);
+    }
+
     await session.commitTransaction();
     await session.endSession();
     return result;
