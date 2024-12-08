@@ -17,7 +17,7 @@ import { bookingPaidPDF } from '../send-mail/final-Paid-booking-pdf';
 import { sendSms } from '../send-mail/send-sms';
 import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
 import { generatePDFAndSendViaWhatsApp } from '../../../shared/generateSendPdfWhatsapp';
-import { Author } from '../author/author.model';
+
 const apiType = 'live';
 
 const getPayment = async (req: Request, res: Response) => {
@@ -147,7 +147,6 @@ const paymentCallback = async (req: Request, res: Response) => {
         const hotelId = booking?.BookedRoomdata?.hotelId;
         const hotel = await Hotel.find({ hotelId: hotelId });
         const hotelName = hotel[0]?.name;
-        const authors = await Author.find({ hotel_id: hotelId });
 
         if (Number(paidAmount) !== booking.totalPrice) {
           return res.redirect(
@@ -256,45 +255,6 @@ Fare.com.bd
           };
 
           sendSms(payload);
-
-          // Send email and WhatsApp to authors
-          const authorPromises = authors.map(async (author: any) => {
-            const authorEmail = author.email;
-            const authorPhone = author.phone;
-
-            if (authorEmail) {
-              generateSendPdfToEmail(
-                BookingId,
-                paymentHtmlContent,
-                authorEmail,
-                subject,
-                paymentSuccessMessage,
-              );
-            }
-
-            if (authorPhone) {
-              generatePDFAndSendViaWhatsApp(
-                paymentHtmlContent,
-                BookingId,
-                authorPhone,
-                paymentSuccessMessage,
-              )
-                .then(response => {
-                  console.log(
-                    'Author WhatsApp message sent successfully: ',
-                    response,
-                  );
-                })
-                .catch(error => {
-                  console.error(
-                    'Error sending WhatsApp message to author: ',
-                    error,
-                  );
-                });
-            }
-          });
-
-          await Promise.all(authorPromises);
 
           await session.commitTransaction();
           await session.endSession();
