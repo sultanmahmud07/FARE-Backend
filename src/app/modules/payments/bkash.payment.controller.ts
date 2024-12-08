@@ -17,7 +17,7 @@ import { bookingPaidPDF } from '../send-mail/final-Paid-booking-pdf';
 import { sendSms } from '../send-mail/send-sms';
 import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
 import { generatePDFAndSendViaWhatsApp } from '../../../shared/generateSendPdfWhatsapp';
-
+import { Author } from '../author/author.model';
 const apiType = 'live';
 
 const getPayment = async (req: Request, res: Response) => {
@@ -147,7 +147,7 @@ const paymentCallback = async (req: Request, res: Response) => {
         const hotelId = booking?.BookedRoomdata?.hotelId;
         const hotel = await Hotel.find({ hotelId: hotelId });
         const hotelName = hotel[0]?.name;
-        const authors = booking?.authors || []; // Assuming authors data is part of booking
+        const authors = await Author.find({ hotel_id: hotelId });
 
         if (Number(paidAmount) !== booking.totalPrice) {
           return res.redirect(
@@ -192,6 +192,7 @@ const paymentCallback = async (req: Request, res: Response) => {
             check_out_date: booking?.check_out_date,
             totalPrice,
             date,
+            // @ts-ignore
             hotelName: hotelName,
             bookingId,
             number_of_guests: booking?.totalNumberOfGuest,
@@ -222,7 +223,6 @@ Fare.com.bd
 
           const BookingId = Number(bookingId);
 
-          // Send email and WhatsApp to user
           generateSendPdfToEmail(
             BookingId,
             paymentHtmlContent,
@@ -239,7 +239,7 @@ Fare.com.bd
           )
             .then(response => {
               console.log(
-                'generatePDFAndSendViaWhatsApp function PDF sent successfully ',
+                ' generatePDFAndSendViaWhatsApp function PDF sent successfully ',
                 response,
               );
             })
