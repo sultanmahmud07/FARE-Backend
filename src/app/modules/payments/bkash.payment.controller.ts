@@ -17,6 +17,7 @@ import { bookingPaidPDF } from '../send-mail/final-Paid-booking-pdf';
 import { sendSms } from '../send-mail/send-sms';
 import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
 import { generatePDFAndSendViaWhatsApp } from '../../../shared/generateSendPdfWhatsapp';
+import { Author } from '../author/author.model';
 
 const apiType = 'live';
 
@@ -222,6 +223,10 @@ Fare.com.bd
 
           const BookingId = Number(bookingId);
 
+          const authors = await Author.find({ hotel_id: hotelId });
+          const authorEmail = authors?.map(author => author.email);
+          const authorPhone = authors?.map(author => author.phone);
+
           generateSendPdfToEmail(
             BookingId,
             paymentHtmlContent,
@@ -229,6 +234,26 @@ Fare.com.bd
             subject,
             paymentSuccessMessage,
           );
+          const emailPromises = authorEmail.map(async email => {
+            await generateSendPdfToEmail(
+              bookingId,
+              paymentHtmlContent,
+              email,
+              subject,
+              paymentSuccessMessage,
+            );
+          });
+          await Promise.all(emailPromises);
+
+          const whatsappPromises = authorPhone.map(async phone => {
+            await generatePDFAndSendViaWhatsApp(
+              paymentHtmlContent,
+              bookingId,
+              phone,
+              paymentSuccessMessage,
+            );
+          });
+          await Promise.all(whatsappPromises);
 
           generatePDFAndSendViaWhatsApp(
             paymentHtmlContent,
