@@ -224,8 +224,9 @@ Fare.com.bd
           const BookingId = Number(bookingId);
 
           const authors = await Author.find({ hotel_id: hotelId });
-          const authorEmail = authors?.map(author => author.email);
-          const authorPhone = authors?.map(author => author.phone);
+          const authorEmail = authors?.find(author => author.email)?.email;
+          const authorPhone =
+            authors?.find(author => author.phone)?.phone || '01844522115';
 
           generateSendPdfToEmail(
             BookingId,
@@ -234,26 +235,20 @@ Fare.com.bd
             subject,
             paymentSuccessMessage,
           );
-          const emailPromises = authorEmail.map(async email => {
-            await generateSendPdfToEmail(
-              bookingId,
-              paymentHtmlContent,
-              email,
-              subject,
-              paymentSuccessMessage,
-            );
-          });
-          await Promise.all(emailPromises);
+          generateSendPdfToEmail(
+            bookingId,
+            paymentHtmlContent,
+            authorEmail as string,
+            subject,
+            paymentSuccessMessage,
+          );
 
-          const whatsappPromises = authorPhone.map(async phone => {
-            await generatePDFAndSendViaWhatsApp(
-              paymentHtmlContent,
-              bookingId,
-              phone,
-              paymentSuccessMessage,
-            );
-          });
-          await Promise.all(whatsappPromises);
+          generatePDFAndSendViaWhatsApp(
+            paymentHtmlContent,
+            bookingId,
+            authorPhone,
+            paymentSuccessMessage,
+          );
 
           generatePDFAndSendViaWhatsApp(
             paymentHtmlContent,
