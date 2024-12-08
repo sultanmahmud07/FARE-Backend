@@ -17,7 +17,6 @@ import { bookingPaidPDF } from '../send-mail/final-Paid-booking-pdf';
 import { sendSms } from '../send-mail/send-sms';
 import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
 import { generatePDFAndSendViaWhatsApp } from '../../../shared/generateSendPdfWhatsapp';
-import { Author } from '../author/author.model';
 
 const apiType = 'live';
 
@@ -140,7 +139,7 @@ const paymentCallback = async (req: Request, res: Response) => {
         const bookingId = booking?.bookingId;
         const userEmail = users?.email;
         const userName = users?.name;
-        const userNumber = users?.phone || booking.primaryContact.number;
+        const userNumber = users?.phone || booking.primary;
         const totalPrice = booking?.totalPrice;
         const quantity = booking?.roomQuantity;
         const totalNights = booking?.totalNights;
@@ -148,6 +147,7 @@ const paymentCallback = async (req: Request, res: Response) => {
         const hotelId = booking?.BookedRoomdata?.hotelId;
         const hotel = await Hotel.find({ hotelId: hotelId });
         const hotelName = hotel[0]?.name;
+        const authors = booking?.authors || []; // Assuming authors data is part of booking
 
         if (Number(paidAmount) !== booking.totalPrice) {
           return res.redirect(
@@ -192,7 +192,6 @@ const paymentCallback = async (req: Request, res: Response) => {
             check_out_date: booking?.check_out_date,
             totalPrice,
             date,
-            // @ts-ignore
             hotelName: hotelName,
             bookingId,
             number_of_guests: booking?.totalNumberOfGuest,
@@ -223,30 +222,12 @@ Fare.com.bd
 
           const BookingId = Number(bookingId);
 
-          const authors = await Author.find({ hotel_id: hotelId });
-          const authorEmail = authors?.find(author => author.email)?.email;
-          const authorPhone =
-            authors?.find(author => author.phone)?.phone || '01844522115';
-
+          // Send email and WhatsApp to user
           generateSendPdfToEmail(
             BookingId,
             paymentHtmlContent,
             userEmail as string,
             subject,
-            paymentSuccessMessage,
-          );
-          generateSendPdfToEmail(
-            bookingId,
-            paymentHtmlContent,
-            authorEmail as string,
-            subject,
-            paymentSuccessMessage,
-          );
-
-          generatePDFAndSendViaWhatsApp(
-            paymentHtmlContent,
-            bookingId,
-            authorPhone,
             paymentSuccessMessage,
           );
 
@@ -258,7 +239,7 @@ Fare.com.bd
           )
             .then(response => {
               console.log(
-                ' generatePDFAndSendViaWhatsApp function PDF sent successfully ',
+                'generatePDFAndSendViaWhatsApp function PDF sent successfully ',
                 response,
               );
             })
@@ -275,6 +256,45 @@ Fare.com.bd
           };
 
           sendSms(payload);
+
+          // Send email and WhatsApp to authors
+          const authorPromises = authors.map(async (author: any) => {
+            const authorEmail = author.email;
+            const authorPhone = author.phone;
+
+            if (authorEmail) {
+              generateSendPdfToEmail(
+                BookingId,
+                paymentHtmlContent,
+                authorEmail,
+                subject,
+                paymentSuccessMessage,
+              );
+            }
+
+            if (authorPhone) {
+              generatePDFAndSendViaWhatsApp(
+                paymentHtmlContent,
+                BookingId,
+                authorPhone,
+                paymentSuccessMessage,
+              )
+                .then(response => {
+                  console.log(
+                    'Author WhatsApp message sent successfully: ',
+                    response,
+                  );
+                })
+                .catch(error => {
+                  console.error(
+                    'Error sending WhatsApp message to author: ',
+                    error,
+                  );
+                });
+            }
+          });
+
+          await Promise.all(authorPromises);
 
           await session.commitTransaction();
           await session.endSession();

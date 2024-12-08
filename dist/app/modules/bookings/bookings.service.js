@@ -49,7 +49,6 @@ const jwtHelpers_1 = require("../../../helpers/jwtHelpers");
 const config_1 = __importDefault(require("../../../config"));
 const final_unpaid_booking_pdf_1 = require("../send-mail/final-unpaid-booking-pdf");
 const final_cancel_booking_pdf_1 = require("../send-mail/final-cancel-booking-pdf");
-const final_Paid_booking_pdf_1 = require("../send-mail/final-Paid-booking-pdf");
 const generatePdfSendEmail_1 = require("../../../shared/generatePdfSendEmail");
 const author_model_1 = require("../author/author.model");
 const send_sms_1 = require("../send-mail/send-sms");
@@ -206,7 +205,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             const bookingId = result[0]._id.toString();
             const jobName = generateUniqueJobName(bookingId);
             node_schedule_1.default.scheduleJob(jobName, new Date(Date.now() + 30 * 60 * 1000), () => __awaiter(void 0, void 0, void 0, function* () {
-                var _e, _f, _g, _h;
+                var _e, _f;
                 const booking = yield bookings_model_1.Booking.findById(bookingId);
                 if (booking && booking.paymentStatus === 'unpaid') {
                     yield bookings_model_1.Booking.findOneAndUpdate({ _id: bookingId }, {
@@ -232,59 +231,8 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
                         }));
                         yield Promise.all(roomUpdatePromises);
                     }
-                    //----------------------  booking Paid messsage --------------------------------------
-                    if (((_e = result[0]) === null || _e === void 0 ? void 0 : _e.paymentStatus) === 'paid') {
-                        const booking_id = (_f = result[0]) === null || _f === void 0 ? void 0 : _f.bookingId;
-                        // Define the details for the confirmed booking
-                        const PaidBookingInfo = {
-                            userName,
-                            userEmail,
-                            date,
-                            userNumber,
-                            check_in_date,
-                            check_out_date,
-                            totalPrice,
-                            bookingInfo,
-                            // @ts-ignore
-                            hotelName: (_g = hotel[0]) === null || _g === void 0 ? void 0 : _g.name,
-                            bookingId: booking_id,
-                            number_of_guests: totalNumberOfGuest,
-                            quantity,
-                            services: serviceDetails.map((service) => service.title),
-                            address,
-                            totalNights,
-                        };
-                        const paidHtmlContent = (0, final_Paid_booking_pdf_1.bookingPaidPDF)(PaidBookingInfo, roomData); // A function to generate the HTML content for the paid booking PDF
-                        const paidMessage = `
-            Hello ${userName},
-            Thank you for your payment. Your booking has been confirmed.
-            Booking ID: ${booking_id}
-            Total Amount: BDT ${totalPrice}
-            Status: PAID
-            Enjoy your stay!
-            -
-            Fare.com.bd
-            `;
-                        const subject = `Booking Confirmation - Fare.com.bd`;
-                        // Send the email with the booking confirmation
-                        yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(booking_id, paidHtmlContent, userEmail, subject, paidMessage);
-                        // Send the PDF via WhatsApp
-                        (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(paidHtmlContent, booking_id, userNumber, paidMessage)
-                            .then(response => {
-                            console.log('Paid booking PDF sent via WhatsApp successfully', response);
-                        })
-                            .catch(error => {
-                            console.error('Error sending paid booking PDF via WhatsApp', error);
-                        });
-                        // Optionally, send an SMS notification
-                        const smsPayload = {
-                            sms: paidMessage,
-                            number: userNumber,
-                        };
-                        (0, send_sms_1.sendSms)(smsPayload);
-                    }
                     //----------------------  booking cancelling messsage --------------------------------------
-                    const booking_id = (_h = result[0]) === null || _h === void 0 ? void 0 : _h.bookingId;
+                    const booking_id = (_e = result[0]) === null || _e === void 0 ? void 0 : _e.bookingId;
                     const calcelHtmlContent = (0, final_cancel_booking_pdf_1.cancelBookingPDF)(UnPaidBookingInfo, bookingDetails);
                     const bookingCanceledsubject = `Cancel Booking - Fare.com.bd`;
                     const bookingCenceledmessage = `
@@ -301,6 +249,19 @@ Fare.com.bd
                         number: userNumber,
                     };
                     (0, send_sms_1.sendSms)(payload);
+                    //----------------------------send cancel pdf to author mail and whatsapp---------------------
+                    const authors = yield author_model_1.Author.find({ hotel_id: (_f = hotel[0]) === null || _f === void 0 ? void 0 : _f._id });
+                    const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
+                    const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
+                    const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {
+                        yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, calcelHtmlContent, email, bookingCanceledsubject, bookingCenceledmessage);
+                    }));
+                    yield Promise.all(emailPromises);
+                    const whatsappPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
+                        yield (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(calcelHtmlContent, bookingId, phone, bookingCenceledmessage);
+                    }));
+                    yield Promise.all(whatsappPromises);
+                    //------------------------------author pdf send complete----------------------------------
                     (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, calcelHtmlContent, userEmail, bookingCanceledsubject, bookingCenceledmessage);
                     (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(calcelHtmlContent, booking_id, userNumber, bookingCenceledmessage)
                         .then(response => {
@@ -329,10 +290,15 @@ Fare.com.bd
             // send unpaid booking information to author
             const authors = yield author_model_1.Author.find({ hotel_id: (_d = hotel[0]) === null || _d === void 0 ? void 0 : _d._id });
             const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
+            const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
             const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {
                 yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, unpaidHtmlContent, email, subject, unPaidMessage);
             }));
             yield Promise.all(emailPromises);
+            const whatsappPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
+                yield (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(unpaidHtmlContent, bookingId, phone, unPaidMessage);
+            }));
+            yield Promise.all(whatsappPromises);
             const payload = {
                 sms: unPaidMessage,
                 number: userNumber,
@@ -360,7 +326,7 @@ Fare.com.bd
 // cancel booking
 // -----------------------------------------
 const cancelBookings = (bookingId) => __awaiter(void 0, void 0, void 0, function* () {
-    var _j, _k;
+    var _g, _h;
     const booking = yield bookings_model_1.Booking.findOne({ bookingId });
     if (!booking) {
         throw new ApiError_1.default(http_status_1.default.NOT_FOUND, 'Booking not found');
@@ -368,13 +334,13 @@ const cancelBookings = (bookingId) => __awaiter(void 0, void 0, void 0, function
     const result = yield bookings_model_1.Booking.findOneAndUpdate({ bookingId }, { bookingStatus: 'canceled' }, { new: true });
     if ((result === null || result === void 0 ? void 0 : result.bookingStatus) === 'canceled') {
         const user = yield user_model_1.default.findById(result === null || result === void 0 ? void 0 : result.userId);
-        const bookingDetails = (_j = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _j === void 0 ? void 0 : _j.roomData;
-        const hotelId = (_k = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _k === void 0 ? void 0 : _k.hotelId;
+        const bookingDetails = (_g = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _g === void 0 ? void 0 : _g.roomData;
+        const hotelId = (_h = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _h === void 0 ? void 0 : _h.hotelId;
         const hotel = yield hotel_model_1.Hotel.find({ hotelId });
         const bookingId = result === null || result === void 0 ? void 0 : result.bookingId;
         const userEmail = user === null || user === void 0 ? void 0 : user.email;
         const userName = user === null || user === void 0 ? void 0 : user.name;
-        const userNumber = user === null || user === void 0 ? void 0 : user.phone;
+        const userNumber = (user === null || user === void 0 ? void 0 : user.phone) || booking.primaryContact.number;
         const totalPrice = result === null || result === void 0 ? void 0 : result.totalPrice;
         const quantity = result === null || result === void 0 ? void 0 : result.roomQuantity;
         const totalNights = result === null || result === void 0 ? void 0 : result.totalNights;
@@ -414,6 +380,19 @@ Fare.com.bd
             number: userNumber,
         };
         (0, send_sms_1.sendSms)(payload);
+        //----------------------------send cancel pdf to author mail and whatsapp---------------------
+        const authors = yield author_model_1.Author.find({ hotel_id: hotelId });
+        const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
+        const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
+        const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {
+            yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, calcelHtmlContent, email, bookingCanceledsubject, bookingCenceledmessage);
+        }));
+        yield Promise.all(emailPromises);
+        const whatsappPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
+            yield (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(calcelHtmlContent, bookingId, phone, bookingCenceledmessage);
+        }));
+        yield Promise.all(whatsappPromises);
+        //------------------------------author pdf send complete----------------------------------
         (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, calcelHtmlContent, userEmail, bookingCanceledsubject, bookingCenceledmessage);
         (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(calcelHtmlContent, bookingId, userNumber, bookingCenceledmessage)
             .then(response => {
@@ -434,8 +413,8 @@ const myBookings = (id) => __awaiter(void 0, void 0, void 0, function* () {
         throw new ApiError_1.default(404, "You've no bookings yet");
     }
     const updatedBookings = yield Promise.all(bookings.map((booking) => __awaiter(void 0, void 0, void 0, function* () {
-        var _l;
-        const hotelId = (_l = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _l === void 0 ? void 0 : _l.hotelId;
+        var _j;
+        const hotelId = (_j = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _j === void 0 ? void 0 : _j.hotelId;
         if (!hotelId) {
             throw new ApiError_1.default(500, 'No hotelId found for a booking');
         }
@@ -452,13 +431,13 @@ const myBookings = (id) => __awaiter(void 0, void 0, void 0, function* () {
 //booking details
 //-------------------------------------------------------
 const myBookingDetails = (id) => __awaiter(void 0, void 0, void 0, function* () {
-    var _m, _o, _p, _q;
+    var _k, _l, _m, _o;
     const result = yield bookings_model_1.Booking.findOne({ bookingId: id });
     // .populate('hotel')
     // .populate('rooms.room');
-    const hotelId = (_m = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _m === void 0 ? void 0 : _m.hotelId;
+    const hotelId = (_k = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _k === void 0 ? void 0 : _k.hotelId;
     const hotel = yield hotel_model_1.Hotel.find({ hotelId });
-    const hotelName = (_o = hotel[0]) === null || _o === void 0 ? void 0 : _o.name;
+    const hotelName = (_l = hotel[0]) === null || _l === void 0 ? void 0 : _l.name;
     if (!result) {
         throw new ApiError_1.default(404, "You've no booking yet");
     }
@@ -470,7 +449,7 @@ const myBookingDetails = (id) => __awaiter(void 0, void 0, void 0, function* () 
         check_in: result.check_in_date,
         check_out: result.check_out_date,
         //@ts-ignore
-        bookingInfo: (_q = (_p = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _p === void 0 ? void 0 : _p.roomData) === null || _q === void 0 ? void 0 : _q.map(bookingData => ({
+        bookingInfo: (_o = (_m = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _m === void 0 ? void 0 : _m.roomData) === null || _o === void 0 ? void 0 : _o.map(bookingData => ({
             adult: bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalAdult,
             child: bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalChild,
             room: bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalRoom,
@@ -529,11 +508,11 @@ const bookingsByPartner = (hotel_id, token) => __awaiter(void 0, void 0, void 0,
     return booking;
 });
 const partnerBookingDetails = (bookingId, token) => __awaiter(void 0, void 0, void 0, function* () {
-    var _r;
+    var _p;
     const { hotelId } = jwtHelpers_1.jwtHelpers.verifyToken(token, config_1.default.jwt.secret);
     const query = { 'BookedRoomdata.hotelId': hotelId, bookingId };
     const bookings = yield bookings_model_1.Booking.find(query).sort({ _id: -1 });
-    const userId = (_r = bookings[0]) === null || _r === void 0 ? void 0 : _r.userId;
+    const userId = (_p = bookings[0]) === null || _p === void 0 ? void 0 : _p.userId;
     const user = yield user_model_1.default.find({ _id: userId });
     if (bookings.length > 0 && user.length > 0) {
         const data = {
