@@ -139,7 +139,7 @@ const paymentCallback = async (req: Request, res: Response) => {
         const bookingId = booking?.bookingId;
         const userEmail = users?.email;
         const userName = users?.name;
-        const userNumber = users?.phone;
+        const userNumber = users?.phone || booking.primaryContact.number;
         const totalPrice = booking?.totalPrice;
         const quantity = booking?.roomQuantity;
         const totalNights = booking?.totalNights;
@@ -233,7 +233,7 @@ Fare.com.bd
           generatePDFAndSendViaWhatsApp(
             paymentHtmlContent,
             BookingId,
-            userNumber as string,
+            userNumber,
             paymentSuccessMessage,
           )
             .then(response => {
