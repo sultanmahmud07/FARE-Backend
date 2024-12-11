@@ -82,7 +82,7 @@ const RoomSchema = new mongoose_1.Schema({
         required: true,
     },
     adult: {
-        type: String,
+        type: Number,
         required: true,
     },
     policy: [
@@ -96,7 +96,7 @@ const RoomSchema = new mongoose_1.Schema({
         },
     ],
     child: {
-        type: String,
+        type: Number,
         required: true,
     },
     roomPrice: {

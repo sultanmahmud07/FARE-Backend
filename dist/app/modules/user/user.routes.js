@@ -33,7 +33,7 @@ router.get('/locations', user_imports_1.LocationController.getLocations);
 //! Hotel and room
 router.get('/service/:id', user_imports_1.ExtraServiceController.getService);
 router.get('/hotel/:id', user_imports_1.HotelController.getHotelById);
-router.get('/room/:id', user_imports_1.RoomController.getRoomByHotel);
+router.get('/room', user_imports_1.RoomController.getRoomByHotel);
 router.get('/rooms/:id', user_imports_1.RoomController.getRooms);
 router.get('/hotel/rooms/:id', user_imports_1.HotelController.getHotelAndRooms);
 //!Policy and accessability

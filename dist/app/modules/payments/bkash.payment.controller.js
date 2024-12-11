@@ -76,7 +76,7 @@ const getPayment = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
 });
 //!
 const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const trxID = req.query.trxID || false;
     const session = yield mongoose_1.default.startSession();
     try {
@@ -115,15 +115,14 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
                 const bookingId = booking === null || booking === void 0 ? void 0 : booking.bookingId;
                 const userEmail = users === null || users === void 0 ? void 0 : users.email;
                 const userName = users === null || users === void 0 ? void 0 : users.name;
-                const userNumber = (users === null || users === void 0 ? void 0 : users.phone) || booking.primary;
+                const userNumber = (users === null || users === void 0 ? void 0 : users.phone) || ((_b = booking.primaryContact) === null || _b === void 0 ? void 0 : _b.number);
                 const totalPrice = booking === null || booking === void 0 ? void 0 : booking.totalPrice;
                 const quantity = booking === null || booking === void 0 ? void 0 : booking.roomQuantity;
                 const totalNights = booking === null || booking === void 0 ? void 0 : booking.totalNights;
                 const address = booking === null || booking === void 0 ? void 0 : booking.address;
-                const hotelId = (_b = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _b === void 0 ? void 0 : _b.hotelId;
+                const hotelId = (_c = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _c === void 0 ? void 0 : _c.hotelId;
                 const hotel = yield hotel_model_1.Hotel.find({ hotelId: hotelId });
-                const hotelName = (_c = hotel[0]) === null || _c === void 0 ? void 0 : _c.name;
-                const authors = (booking === null || booking === void 0 ? void 0 : booking.authors) || []; // Assuming authors data is part of booking
+                const hotelName = (_d = hotel[0]) === null || _d === void 0 ? void 0 : _d.name;
                 if (Number(paidAmount) !== booking.totalPrice) {
                     return res.redirect(`${config_1.default.return_Url}/dashboard/booking/${orderId}?message=Please pay full amount to successfully confirm your payment`);
                 }
@@ -156,6 +155,7 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
                         check_out_date: booking === null || booking === void 0 ? void 0 : booking.check_out_date,
                         totalPrice,
                         date,
+                        // @ts-ignore
                         hotelName: hotelName,
                         bookingId,
                         number_of_guests: booking === null || booking === void 0 ? void 0 : booking.totalNumberOfGuest,
@@ -178,11 +178,10 @@ Fare.com.bd
 `;
                     const subject = `Payment Confirmation - Fare.com.bd`;
                     const BookingId = Number(bookingId);
-                    // Send email and WhatsApp to user
                     (0, generatePdfSendEmail_1.generateSendPdfToEmail)(BookingId, paymentHtmlContent, userEmail, subject, paymentSuccessMessage);
                     (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(paymentHtmlContent, BookingId, userNumber, paymentSuccessMessage)
                         .then(response => {
-                        console.log('generatePDFAndSendViaWhatsApp function PDF sent successfully ', response);
+                        console.log(' generatePDFAndSendViaWhatsApp function PDF sent successfully ', response);
                     })
                         .catch(error => {
                         console.error('Error generating and sending PDF via WhatsApp:-----', error);
@@ -192,24 +191,6 @@ Fare.com.bd
                         number: userNumber,
                     };
                     (0, send_sms_1.sendSms)(payload);
-                    // Send email and WhatsApp to authors
-                    const authorPromises = authors.map((author) => __awaiter(void 0, void 0, void 0, function* () {
-                        const authorEmail = author.email;
-                        const authorPhone = author.phone;
-                        if (authorEmail) {
-                            (0, generatePdfSendEmail_1.generateSendPdfToEmail)(BookingId, paymentHtmlContent, authorEmail, subject, paymentSuccessMessage);
-                        }
-                        if (authorPhone) {
-                            (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(paymentHtmlContent, BookingId, authorPhone, paymentSuccessMessage)
-                                .then(response => {
-                                console.log('Author WhatsApp message sent successfully: ', response);
-                            })
-                                .catch(error => {
-                                console.error('Error sending WhatsApp message to author: ', error);
-                            });
-                        }
-                    }));
-                    yield Promise.all(authorPromises);
                     yield session.commitTransaction();
                     yield session.endSession();
                     return res.redirect(`${config_1.default.return_Url}/dashboard/booking/${orderId}?message=Your Payment Is successful`);

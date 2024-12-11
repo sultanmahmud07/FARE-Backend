@@ -24,8 +24,8 @@ export type IRoom = {
   smoking: string;
   language: string;
   parking: string;
-  adult: string;
-  child: string;
+  adult: number;
+  child: number;
   roomPrice: number;
   basePrice: number;
   discValue: number;

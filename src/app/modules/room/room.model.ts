@@ -89,7 +89,7 @@ const RoomSchema = new Schema<IRoom>(
     },
 
     adult: {
-      type: String,
+      type: Number,
       required: true,
     },
     policy: [
@@ -103,7 +103,7 @@ const RoomSchema = new Schema<IRoom>(
       },
     ],
     child: {
-      type: String,
+      type: Number,
       required: true,
     },
     roomPrice: {

@@ -10,6 +10,8 @@ import fs from 'fs';
 import path from 'path';
 import { Room } from './room.model';
 import ApiError from '../../../errors/ApiError';
+import { updateImageUrl } from '../../../utils/image_url';
+// import moment from 'moment';
 import mongoose from 'mongoose';
 import {
   // GenerateRoomCategoryId,
@@ -287,14 +289,101 @@ const deleteSingleImage = catchAsync(async (req: Request, res: Response) => {
 });
 //!
 const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
-  const id = req.params.id;
-  const result = await RoomService.getRoomByHotel(id);
-  sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: 'Room image delete successfully',
-    data: result,
-  });
+  console.log(req.query);
+  try {
+    const { hotel_id, adult, child, check_in_date, check_out_date } = req.query;
+
+    if (!hotel_id || !adult || !child || !check_in_date || !check_out_date) {
+      return res
+        .status(400)
+        .json({ message: 'Missing required query parameters.' });
+    }
+
+    // Parse dates
+    const checkInDate = check_in_date as string;
+    const checkOutDate = check_out_date as string;
+
+    const adultCount = Number(adult); // Convert adult to a number
+    const childCount = Number(child); // Convert child to a number
+
+    console.log('checkin date---------------------------  ', checkInDate);
+    console.log('checkout date---------------------------  ', checkOutDate);
+    // console.log('imran ------------------ ', typeof adultCount);
+    // if (isNaN(checkInDate.getTime()) || isNaN(checkOutDate.getTime())) {
+    //   return res.status(400).json({ message: 'Invalid date format.' });
+    // }
+
+    // Find rooms by hotel ID, adult, and child count
+    const rooms = await Room.find({
+      hotel_id: hotel_id,
+      $expr: {
+        $and: [
+          { $gte: ['$adult', adultCount] },
+          { $gte: ['$child', childCount] },
+        ],
+      },
+      $and: [
+        {
+          availability: {
+            $elemMatch: {
+              availableDate: { $eq: checkInDate },
+              available: { $gt: 0 },
+            },
+          },
+        },
+        {
+          availability: {
+            $elemMatch: {
+              availableDate: { $eq: checkOutDate },
+              available: { $gt: 0 },
+            },
+          },
+        },
+      ],
+    });
+
+    console.log('roooooms---------------------', rooms);
+
+    //   // Filter rooms by availability
+    const availableRooms = rooms
+      .map(room => {
+        const matchingAvailability = room.availability.find(
+          (availability: any) => {
+            return (
+              availability.availableDate === checkInDate &&
+              availability.available > 0
+            );
+          },
+        );
+        console.log(typeof room.adult);
+
+        if (matchingAvailability) {
+          return {
+            ...room.toJSON(),
+            roomPrice: (matchingAvailability as any).price,
+            basePrice: (matchingAvailability as any).basePrices,
+            discValue: (matchingAvailability as any).discValues,
+            images: room.images.map((image: any) => ({
+              ...image,
+              imageUrl: updateImageUrl(image.imageUrl).replace(/\\/g, '/'),
+            })),
+          };
+        }
+
+        return null;
+      })
+      .filter(room => room !== null);
+    console.log('roooooms---------------------', availableRooms);
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: 'Rooms fetched successfully',
+      data: availableRooms,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Internal server error.', error });
+  }
 });
 //!
 const getCategoryAndRoomArability = catchAsync(
