@@ -231,22 +231,6 @@ const bookings = async (payload: any) => {
     const startDate = parseDate(checkInDate);
     const endDate = parseDate(checkOutDate);
 
-    // const startDate = parseDate(check_in_date);
-    // const endDate = parseDate(check_out_date);
-    console.log('new date ---------------------', checkInDate);
-    console.log('new date ---------------------', checkOutDate);
-    console.log('new date ---------------------', startDate);
-    console.log('new date ---------------------', endDate);
-    // const dateRange: any = [];
-    // for (
-    //   let date = startDate;
-    //   date <= endDate;
-    //   date.setDate(date.getDate() + 1)
-    // ) {
-    //   dateRange.push(date.toISOString().split('T')[0]); // Store dates as ISO strings (yyyy-mm-dd)
-    // }
-    // console.log('dtae=-=-===============', dateRange);
-    // console.log('room id =-=-===============', roomIds);
     for (const roomId of roomIds) {
       // console.log('single room id =================', roomId);
       const room = await Room.findOne({ roomId: roomId });
@@ -327,37 +311,29 @@ const bookings = async (payload: any) => {
               { new: true },
             );
 
-            if (bookingRoomIds) {
-              //
-              for (const roomId of roomIds) {
-                // console.log('single room id =================', roomId);
-                const room = await Room.findOne({ roomId: roomId });
+            //
+            for (const roomId of roomIds) {
+              // console.log('single room id =================', roomId);
+              const room = await Room.findOne({ roomId: roomId });
 
-                if (!room) {
-                  console.warn(`Room with ID ${roomId} not found`);
-                  continue;
-                }
-
-                // console.log('roooooooooooom=-=-===============', room.availability);
-
-                room.availability.forEach((availabilityItem: any) => {
-                  const availableDate = parseDate(
-                    availabilityItem.availableDate,
-                  );
-
-                  // console.log('roooooooooooom 123 =-=-===============', availableDate);
-                  if (availableDate >= startDate && availableDate <= endDate) {
-                    availabilityItem.available = Math.max(
-                      0,
-                      availabilityItem.available + 1,
-                    ); // Ensure availability doesn't go below 0
-                    // console.log('hello imran how are you ');
-                  }
-                });
-
-                // Save the updated room
-                await room.save();
+              if (!room) {
+                console.warn(`Room with ID ${roomId} not found`);
+                continue;
               }
+
+              room.availability.forEach((availabilityItem: any) => {
+                const availableDate = parseDate(availabilityItem.availableDate);
+
+                if (availableDate >= startDate && availableDate <= endDate) {
+                  availabilityItem.available = Math.max(
+                    0,
+                    availabilityItem.available + 1,
+                  ); // Ensure availability doesn't go below 0
+                }
+              });
+
+              // Save the updated room
+              await room.save();
             }
 
             //----------------------  booking cancelling messsage --------------------------------------
