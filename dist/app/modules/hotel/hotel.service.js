@@ -38,7 +38,6 @@ const location_model_1 = __importDefault(require("../location/location.model"));
 const room_model_1 = require("../room/room.model");
 const bookings_model_1 = require("../bookings/bookings.model");
 const extra_service_model_1 = require("../extra-service/extra-service.model");
-const utils_1 = require("../../../utils/utils");
 const image_url_1 = require("../../../utils/image_url");
 const hotel_utils_1 = require("./hotel.utils");
 const mongoose_1 = __importDefault(require("mongoose"));
@@ -181,27 +180,30 @@ const hotelImages = (id) => __awaiter(void 0, void 0, void 0, function* () {
 const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void 0, function* () {
     const { searchTerm, child, adult, minPrice, maxPrice, total_room, check_out_date, check_in_date } = filters, filtersData = __rest(filters, ["searchTerm", "child", "adult", "minPrice", "maxPrice", "total_room", "check_out_date", "check_in_date"]);
     const { page, limit, skip, sortBy, sortOrder } = paginationHelper_1.paginationHelpers.calculatePagination(paginationOptions);
-    const checkInDate = (0, utils_1.convertDateFormat)(check_in_date);
-    const checkoutDate = (0, utils_1.convertDateFormat)(check_out_date);
+    // const checkInDate = convertDateFormat(check_in_date);
+    // const checkoutDate = convertDateFormat(check_out_date);
     const andConditions = [];
-    const bookedRooms = yield bookings_model_1.Booking.find({
-        $or: [
-            {
-                check_in_date: { $lt: checkoutDate },
-                check_out_date: { $gt: checkInDate },
-            },
-            {
-                check_in_date: { $gte: checkInDate, $lt: checkoutDate },
-            },
-            {
-                check_out_date: { $gt: checkInDate, $lte: checkoutDate },
-            },
-        ],
-    }).distinct('hotel');
+    // const bookedRooms = await Booking.find({
+    //   $or: [
+    //     {
+    //       check_in_date: { $lt: checkoutDate },
+    //       check_out_date: { $gt: checkInDate },
+    //     },
+    //     {
+    //       check_in_date: { $gte: checkInDate, $lt: checkoutDate },
+    //     },
+    //     {
+    //       check_out_date: { $gt: checkInDate, $lte: checkoutDate },
+    //     },
+    //   ],
+    // }).distinct('hotel');
     //!
+    console.log(searchTerm);
+    console.log('adult-----------', typeof adult);
     if (searchTerm) {
         // Create a regex to match the search term, case-insensitive
         const searchRegex = new RegExp(searchTerm, 'i');
+        // console.log(searchRegex);
         // Step 1: Find matching locations (including the parent and its children)
         const matchingLocations = yield location_model_1.default.find({
             $or: [
@@ -210,6 +212,7 @@ const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void
                 { parent: { $regex: searchRegex } }, // Match parent location
             ],
         });
+        // console.log(matchingLocations);
         // Step 2: Get all unique location IDs (including matched locations and their children)
         const allLocationIds = yield location_model_1.default.find({
             $or: [
@@ -217,6 +220,7 @@ const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void
                 { parent: { $in: matchingLocations.map(loc => loc._id) } }, // Children of matches
             ],
         }).distinct('_id');
+        // console.log(allLocationIds);
         // Step 3: Add condition to filter hotels based on location
         andConditions.push({
             $or: [
@@ -231,6 +235,7 @@ const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void
             ],
         });
     }
+    // console.log(andConditions);
     if (minPrice !== undefined || maxPrice !== undefined) {
         andConditions.push({
             price: {},
@@ -270,7 +275,12 @@ const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void
     //!
     if (adult || child) {
         const roomsData = yield room_model_1.Room.find({
-            $or: [{ child: { $gte: child } }, { adult: { $gte: adult } }],
+            $expr: {
+                $and: [
+                    { $gte: ['$adult', Number(adult)] },
+                    { $gte: ['$child', Number(child)] },
+                ],
+            },
         });
         const hotelIds = roomsData.map(room => room.hotel_id);
         andConditions.push({
@@ -293,6 +303,7 @@ const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void
         .limit(limit);
     const hotelIds = result === null || result === void 0 ? void 0 : result.map(hotelID => hotelID === null || hotelID === void 0 ? void 0 : hotelID._id);
     const roomData = yield hotel_utils_1.HotelUtils.findRoomWithHotelId(hotelIds);
+    // console.log(result);
     const minRoomPrice = roomData.priceRange.minPrice;
     const maxRoomPrice = roomData.priceRange.maxPrice;
     const updatedResult = result.map(hotel => {

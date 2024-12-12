@@ -271,7 +271,7 @@ const deleteSingleImage = (0, catchasync_1.default)((req, res) => __awaiter(void
 }));
 //!
 const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    console.log(req.query);
+    // console.log(req.query);
     try {
         const { hotel_id, adult, child, check_in_date, check_out_date } = req.query;
         if (!hotel_id || !adult || !child || !check_in_date || !check_out_date) {
@@ -284,8 +284,8 @@ const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0,
         const checkOutDate = check_out_date;
         const adultCount = Number(adult); // Convert adult to a number
         const childCount = Number(child); // Convert child to a number
-        console.log('checkin date---------------------------  ', checkInDate);
-        console.log('checkout date---------------------------  ', checkOutDate);
+        // console.log('checkin date---------------------------  ', checkInDate);
+        // console.log('checkout date---------------------------  ', checkOutDate);
         // console.log('imran ------------------ ', typeof adultCount);
         // if (isNaN(checkInDate.getTime()) || isNaN(checkOutDate.getTime())) {
         //   return res.status(400).json({ message: 'Invalid date format.' });
@@ -318,7 +318,7 @@ const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0,
                 },
             ],
         });
-        console.log('roooooms---------------------', rooms);
+        // console.log('roooooms---------------------', rooms);
         //   // Filter rooms by availability
         const availableRooms = rooms
             .map(room => {
@@ -326,14 +326,14 @@ const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0,
                 return (availability.availableDate === checkInDate &&
                     availability.available > 0);
             });
-            console.log(typeof room.adult);
+            // console.log(typeof room.adult);
             if (matchingAvailability) {
-                return Object.assign(Object.assign({}, room.toJSON()), { roomPrice: matchingAvailability.price, basePrice: matchingAvailability.basePrices, discValue: matchingAvailability.discValues, images: room.images.map((image) => (Object.assign(Object.assign({}, image), { imageUrl: (0, image_url_1.updateImageUrl)(image.imageUrl).replace(/\\/g, '/') }))) });
+                return Object.assign(Object.assign({}, room.toJSON()), { roomPrice: matchingAvailability.price, basePrice: matchingAvailability.basePrices, discValue: matchingAvailability.discValues, available: matchingAvailability.available, images: room.images.map((image) => (Object.assign(Object.assign({}, image), { imageUrl: (0, image_url_1.updateImageUrl)(image.imageUrl).replace(/\\/g, '/') }))) });
             }
             return null;
         })
             .filter(room => room !== null);
-        console.log('roooooms---------------------', availableRooms);
+        // console.log('roooooms---------------------', availableRooms);
         (0, sendResponse_1.default)(res, {
             statusCode: 200,
             success: true,

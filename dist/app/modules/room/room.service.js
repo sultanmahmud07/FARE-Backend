@@ -212,7 +212,12 @@ const getRooms = (id, filters, paginationOptions) => __awaiter(void 0, void 0, v
     });
     if (adult || child) {
         const roomsData = yield room_model_1.Room.find({
-            $or: [{ child: { $gte: child } }, { adult: { $gte: adult } }],
+            $expr: {
+                $and: [
+                    { $gte: ['$adult', Number(adult)] },
+                    { $gte: ['$child', Number(child)] },
+                ],
+            },
         });
         const hotelIds = roomsData.map(room => room.hotel_id);
         andConditions.push({

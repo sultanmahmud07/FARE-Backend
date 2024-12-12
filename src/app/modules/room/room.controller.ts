@@ -289,7 +289,7 @@ const deleteSingleImage = catchAsync(async (req: Request, res: Response) => {
 });
 //!
 const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
-  console.log(req.query);
+  // console.log(req.query);
   try {
     const { hotel_id, adult, child, check_in_date, check_out_date } = req.query;
 
@@ -306,8 +306,8 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
     const adultCount = Number(adult); // Convert adult to a number
     const childCount = Number(child); // Convert child to a number
 
-    console.log('checkin date---------------------------  ', checkInDate);
-    console.log('checkout date---------------------------  ', checkOutDate);
+    // console.log('checkin date---------------------------  ', checkInDate);
+    // console.log('checkout date---------------------------  ', checkOutDate);
     // console.log('imran ------------------ ', typeof adultCount);
     // if (isNaN(checkInDate.getTime()) || isNaN(checkOutDate.getTime())) {
     //   return res.status(400).json({ message: 'Invalid date format.' });
@@ -342,7 +342,7 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
       ],
     });
 
-    console.log('roooooms---------------------', rooms);
+    // console.log('roooooms---------------------', rooms);
 
     //   // Filter rooms by availability
     const availableRooms = rooms
@@ -355,7 +355,7 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
             );
           },
         );
-        console.log(typeof room.adult);
+        // console.log(typeof room.adult);
 
         if (matchingAvailability) {
           return {
@@ -363,6 +363,7 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
             roomPrice: (matchingAvailability as any).price,
             basePrice: (matchingAvailability as any).basePrices,
             discValue: (matchingAvailability as any).discValues,
+            available: (matchingAvailability as any).available,
             images: room.images.map((image: any) => ({
               ...image,
               imageUrl: updateImageUrl(image.imageUrl).replace(/\\/g, '/'),
@@ -373,7 +374,7 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
         return null;
       })
       .filter(room => room !== null);
-    console.log('roooooms---------------------', availableRooms);
+    // console.log('roooooms---------------------', availableRooms);
     sendResponse(res, {
       statusCode: 200,
       success: true,

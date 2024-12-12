@@ -218,31 +218,32 @@ const getHotels = async (
   const { page, limit, skip, sortBy, sortOrder } =
     paginationHelpers.calculatePagination(paginationOptions);
 
-  const checkInDate = convertDateFormat(check_in_date);
-  const checkoutDate = convertDateFormat(check_out_date);
+  // const checkInDate = convertDateFormat(check_in_date);
+  // const checkoutDate = convertDateFormat(check_out_date);
   const andConditions: any[] = [];
 
-  const bookedRooms = await Booking.find({
-    $or: [
-      {
-        check_in_date: { $lt: checkoutDate },
-        check_out_date: { $gt: checkInDate },
-      },
-      {
-        check_in_date: { $gte: checkInDate, $lt: checkoutDate },
-      },
-      {
-        check_out_date: { $gt: checkInDate, $lte: checkoutDate },
-      },
-    ],
-  }).distinct('hotel');
+  // const bookedRooms = await Booking.find({
+  //   $or: [
+  //     {
+  //       check_in_date: { $lt: checkoutDate },
+  //       check_out_date: { $gt: checkInDate },
+  //     },
+  //     {
+  //       check_in_date: { $gte: checkInDate, $lt: checkoutDate },
+  //     },
+  //     {
+  //       check_out_date: { $gt: checkInDate, $lte: checkoutDate },
+  //     },
+  //   ],
+  // }).distinct('hotel');
 
   //!
-
+  console.log(searchTerm);
+  console.log('adult-----------', typeof adult);
   if (searchTerm) {
     // Create a regex to match the search term, case-insensitive
     const searchRegex = new RegExp(searchTerm, 'i');
-
+    // console.log(searchRegex);
     // Step 1: Find matching locations (including the parent and its children)
     const matchingLocations = await Location.find({
       $or: [
@@ -251,6 +252,7 @@ const getHotels = async (
         { parent: { $regex: searchRegex } }, // Match parent location
       ],
     });
+    // console.log(matchingLocations);
 
     // Step 2: Get all unique location IDs (including matched locations and their children)
     const allLocationIds = await Location.find({
@@ -259,7 +261,7 @@ const getHotels = async (
         { parent: { $in: matchingLocations.map(loc => loc._id) } }, // Children of matches
       ],
     }).distinct('_id');
-
+    // console.log(allLocationIds);
     // Step 3: Add condition to filter hotels based on location
     andConditions.push({
       $or: [
@@ -274,6 +276,7 @@ const getHotels = async (
       ],
     });
   }
+  // console.log(andConditions);
 
   if (minPrice !== undefined || maxPrice !== undefined) {
     andConditions.push({
@@ -320,11 +323,15 @@ const getHotels = async (
   //!
   if (adult || child) {
     const roomsData = await Room.find({
-      $or: [{ child: { $gte: child } }, { adult: { $gte: adult } }],
+      $expr: {
+        $and: [
+          { $gte: ['$adult', Number(adult)] },
+          { $gte: ['$child', Number(child)] },
+        ],
+      },
     });
 
     const hotelIds = roomsData.map(room => room.hotel_id);
-
     andConditions.push({
       _id: { $in: hotelIds },
     });
@@ -349,7 +356,7 @@ const getHotels = async (
     .limit(limit);
   const hotelIds = result?.map(hotelID => hotelID?._id);
   const roomData = await HotelUtils.findRoomWithHotelId(hotelIds);
-
+  // console.log(result);
   const minRoomPrice = roomData.priceRange.minPrice;
   const maxRoomPrice = roomData.priceRange.maxPrice;
   const updatedResult = result.map(hotel => {

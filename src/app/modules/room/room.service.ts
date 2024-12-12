@@ -248,7 +248,12 @@ const getRooms = async (
   });
   if (adult || child) {
     const roomsData = await Room.find({
-      $or: [{ child: { $gte: child } }, { adult: { $gte: adult } }],
+      $expr: {
+        $and: [
+          { $gte: ['$adult', Number(adult)] },
+          { $gte: ['$child', Number(child)] },
+        ],
+      },
     });
     const hotelIds = roomsData.map(room => room.hotel_id);
 

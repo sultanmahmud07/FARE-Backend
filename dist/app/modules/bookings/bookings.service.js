@@ -33,7 +33,6 @@ exports.BookingService = void 0;
 const mongoose_1 = __importDefault(require("mongoose"));
 const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
 const generateId_1 = require("../../../utils/generateId");
-const coupon_model_1 = require("../coupon/coupon.model");
 const extra_service_model_1 = require("../extra-service/extra-service.model");
 const hotel_model_1 = require("../hotel/hotel.model");
 const room_model_1 = require("../room/room.model");
@@ -41,7 +40,6 @@ const user_model_1 = __importDefault(require("../user/user.model"));
 const bookings_model_1 = require("./bookings.model");
 const node_schedule_1 = __importDefault(require("node-schedule"));
 const payment_model_1 = require("../payments/payment.model");
-const booking_utils_1 = require("./booking.utils");
 const http_status_1 = __importDefault(require("http-status"));
 const getDate_1 = require("../../../shared/getDate");
 const generateSendPdfWhatsapp_1 = require("../../../shared/generateSendPdfWhatsapp");
@@ -80,7 +78,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
         if (frontendRoom) {
             return Object.assign(Object.assign({}, backendRoom), { totalRoom: frontendRoom.totalRoom, totalDays: frontendRoom.totalDays, totalAdult: frontendRoom.total_adult, totalChild: frontendRoom.total_child, totalGuest: frontendRoom.total_adult + frontendRoom.total_child, totalPerRoomPrice: frontendRoom.totalDays *
                     frontendRoom.totalRoom *
-                    (backendRoom === null || backendRoom === void 0 ? void 0 : backendRoom.roomPrice) });
+                    frontendRoom.roomPrice });
         }
         else {
             return backendRoom;
@@ -116,7 +114,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
         throw new ApiError_1.default(http_status_1.default.NOT_FOUND, 'Hotel Not Found');
     }
     if (!rooms) {
-        throw new ApiError_1.default(http_status_1.default.NOT_FOUND, 'Hotel not found');
+        throw new ApiError_1.default(http_status_1.default.NOT_FOUND, 'room not found');
     }
     const session = yield mongoose_1.default.startSession();
     try {
@@ -136,22 +134,24 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             //@ts-ignore
             roomQuantity += room.totalRoom;
         });
-        const totalPrice = totalRoomPrice + totalServicePrice;
-        const coupon = yield coupon_model_1.Coupon.findOne({ code: couponCode }).session(session);
-        if (coupon) {
-            if (coupon.limited > 0) {
-                coupon.limited -= 1;
-                const discountAmount = (0, booking_utils_1.applyDiscount)(totalRoomPrice, coupon.discount, coupon.discountValue);
-                payload.totalPrice = discountAmount + totalServicePrice;
-                yield coupon.save();
-            }
-            else {
-                throw new ApiError_1.default(400, 'Coupon has reached its usage limit');
-            }
-        }
-        else {
-            payload.totalPrice = totalPrice;
-        }
+        const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
+        // const coupon = await Coupon.findOne({ code: couponCode }).session(session);
+        // if (coupon) {
+        //   if (coupon.limited > 0) {
+        //     coupon.limited -= 1;
+        //     const discountAmount = applyDiscount(
+        //       totalRoomPrice,
+        //       coupon.discount,
+        //       coupon.discountValue,
+        //     );
+        //     payload.totalPrice = discountAmount + totalServicePrice;
+        //     await coupon.save();
+        //   } else {
+        //     throw new ApiError(400, 'Coupon has reached its usage limit');
+        //   }
+        // } else {
+        //   payload.totalPrice = totalPrice;
+        // }
         // ---------------------------
         // CREATE BOOKING DATA
         // --------------------------
@@ -172,9 +172,52 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             roomQuantity,
             address,
         };
+        const checkInDate = check_in_date;
+        const checkOutDate = check_out_date;
+        console.log('dates -----------------', check_in_date);
         const result = yield bookings_model_1.Booking.create([bookingData], { session });
         const bookingRoomIds = (_b = (_a = result[0]) === null || _a === void 0 ? void 0 : _a.bookingInfo) === null || _b === void 0 ? void 0 : _b.rooms.map((room) => room.roomId);
-        yield room_model_1.Room.updateMany({ roomId: { $in: bookingRoomIds }, available: { $gt: 0 } }, { $inc: { available: -1 } }, { session });
+        const parseDate = (dateString) => {
+            const [day, month, year] = dateString.split('/').map(Number);
+            return new Date(year, month - 1, day + 1); // Month is 0-indexed in JavaScript Date
+        };
+        const startDate = parseDate(checkInDate);
+        const endDate = parseDate(checkOutDate);
+        // const startDate = parseDate(check_in_date);
+        // const endDate = parseDate(check_out_date);
+        console.log('new date ---------------------', checkInDate);
+        console.log('new date ---------------------', checkOutDate);
+        console.log('new date ---------------------', startDate);
+        console.log('new date ---------------------', endDate);
+        // const dateRange: any = [];
+        // for (
+        //   let date = startDate;
+        //   date <= endDate;
+        //   date.setDate(date.getDate() + 1)
+        // ) {
+        //   dateRange.push(date.toISOString().split('T')[0]); // Store dates as ISO strings (yyyy-mm-dd)
+        // }
+        // console.log('dtae=-=-===============', dateRange);
+        // console.log('room id =-=-===============', roomIds);
+        for (const roomId of roomIds) {
+            // console.log('single room id =================', roomId);
+            const room = yield room_model_1.Room.findOne({ roomId: roomId });
+            if (!room) {
+                console.warn(`Room with ID ${roomId} not found`);
+                continue;
+            }
+            // console.log('roooooooooooom=-=-===============', room.availability);
+            room.availability.forEach((availabilityItem) => {
+                const availableDate = parseDate(availabilityItem.availableDate);
+                console.log('roooooooooooom 123 =-=-===============', availableDate);
+                if (availableDate >= startDate && availableDate <= endDate) {
+                    availabilityItem.available = Math.max(0, availabilityItem.available - 1); // Ensure availability doesn't go below 0
+                    // console.log('hello imran how are you ');
+                }
+            });
+            // Save the updated room
+            yield room.save();
+        }
         const generateUniqueJobName = (bookingId) => `cancelJob_${bookingId}`;
         const bookingDetails = roomData;
         const date = (0, getDate_1.getFormattedDate)();
