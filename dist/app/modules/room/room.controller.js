@@ -271,7 +271,7 @@ const deleteSingleImage = (0, catchasync_1.default)((req, res) => __awaiter(void
 }));
 //!
 const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    // console.log(req.query);
+    console.log(req.query);
     try {
         const { hotel_id, adult, child, check_in_date, check_out_date } = req.query;
         if (!hotel_id || !adult || !child || !check_in_date || !check_out_date) {

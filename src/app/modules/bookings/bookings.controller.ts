@@ -147,6 +147,7 @@ const totalBookings = catchAsync(async (req: Request, res: Response) => {
 const confirmedBooking = catchAsync(async (req: Request, res: Response) => {
   const id = req.params.id;
   const result = await BookingService.confirmedBooking(id);
+  // console.log(result);
   sendResponse(res, {
     statusCode: 200,
     success: true,

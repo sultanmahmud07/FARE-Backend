@@ -143,10 +143,8 @@ const bookings = async (payload: any) => {
   }
 
   const session = await mongoose.startSession();
-
+  session.startTransaction();
   try {
-    session.startTransaction();
-
     const serviceDetails = await ExtraService.find({
       _id: { $in: serviceId },
     }).session(session);
@@ -215,13 +213,14 @@ const bookings = async (payload: any) => {
     const checkInDate = check_in_date as string;
     const checkOutDate = check_out_date as string;
 
-    console.log('dates -----------------', check_in_date);
+    // console.log('dates -----------------', check_in_date);
 
-    const result = await Booking.create([bookingData], { session });
+    const result = await Booking.create([bookingData]);
+    console.log(result);
 
-    const bookingRoomIds = result[0]?.bookingInfo?.rooms.map(
-      (room: { roomId: any }) => room.roomId,
-    );
+    // const bookingRoomIds = result[0]?.bookingInfo?.rooms.map(
+    //   (room: { roomId: any }) => room.roomId,
+    // );
 
     const parseDate = (dateString: string) => {
       const [day, month, year] = dateString.split('/').map(Number);
@@ -245,7 +244,7 @@ const bookings = async (payload: any) => {
       room.availability.forEach((availabilityItem: any) => {
         const availableDate = parseDate(availabilityItem.availableDate);
 
-        console.log('roooooooooooom 123 =-=-===============', availableDate);
+        // console.log('roooooooooooom 123 =-=-===============', availableDate);
         if (availableDate >= startDate && availableDate <= endDate) {
           availabilityItem.available = Math.max(
             0,
@@ -301,7 +300,7 @@ const bookings = async (payload: any) => {
         new Date(Date.now() + 30 * 60 * 1000),
         async () => {
           const booking = await Booking.findById(bookingId);
-
+          console.log(booking);
           if (booking && booking.paymentStatus === 'unpaid') {
             await Booking.findOneAndUpdate(
               { _id: bookingId },
@@ -501,6 +500,7 @@ Fare.com.bd
     }
     await session.commitTransaction();
     await session.endSession();
+    console.log('hellooooooooo============================', result);
     return result;
   } catch (error) {
     console.log(error);
@@ -658,10 +658,13 @@ const myBookings = async (id: string) => {
   const updatedBookings = await Promise.all(
     bookings.map(async booking => {
       const hotelId = booking?.BookedRoomdata?.hotelId;
+
+      // console.log('hello world ===========================', hotelId);
+      // console.log(typeof hotelId);
       if (!hotelId) {
         throw new ApiError(500, 'No hotelId found for a booking');
       }
-      const hotel = await Hotel.findOne({ hotelId });
+      const hotel = await Hotel.findOne({ hotelId: hotelId });
 
       if (!hotel) {
         throw new ApiError(500, `Hotel with ID ${hotelId} not found`);
@@ -834,6 +837,7 @@ const confirmedBooking = async (id: string) => {
   const user = await User.findById(result?.userId);
   // .populate('hotel')
   // .populate('user');
+  // Add remaining time in the response
   if (!result) {
     throw new ApiError(404, "You've no booking yet");
   }
@@ -842,7 +846,9 @@ const confirmedBooking = async (id: string) => {
     // @ts-ignore
     userName: user.name,
     dueAmount: result.totalPrice,
+    createdAt: result.createdAt,
   };
+  console.log(bookingData);
   return bookingData;
 };
 

@@ -146,6 +146,7 @@ const totalBookings = (0, catchasync_1.default)((req, res) => __awaiter(void 0, 
 const confirmedBooking = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const id = req.params.id;
     const result = yield bookings_service_1.BookingService.confirmedBooking(id);
+    // console.log(result);
     (0, sendResponse_1.default)(res, {
         statusCode: 200,
         success: true,
