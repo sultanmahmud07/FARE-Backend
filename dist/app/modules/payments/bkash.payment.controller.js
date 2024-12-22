@@ -30,6 +30,7 @@ const final_Paid_booking_pdf_1 = require("../send-mail/final-Paid-booking-pdf");
 const send_sms_1 = require("../send-mail/send-sms");
 const generatePdfSendEmail_1 = require("../../../shared/generatePdfSendEmail");
 const generateSendPdfWhatsapp_1 = require("../../../shared/generateSendPdfWhatsapp");
+const author_model_1 = require("../author/author.model");
 const apiType = 'live';
 const getPayment = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -76,7 +77,7 @@ const getPayment = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
 });
 //!
 const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     const trxID = req.query.trxID || false;
     const session = yield mongoose_1.default.startSession();
     try {
@@ -191,6 +192,21 @@ Fare.com.bd
                         number: userNumber,
                     };
                     (0, send_sms_1.sendSms)(payload);
+                    // ----------------------------send cancel pdf to author mail and whatsapp---------------------
+                    const authors = yield author_model_1.Author.find({ hotel_id: (_e = hotel[0]) === null || _e === void 0 ? void 0 : _e._id });
+                    const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
+                    const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
+                    const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {
+                        yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, paymentHtmlContent, email, subject, paymentSuccessMessage);
+                    }));
+                    yield Promise.all(emailPromises);
+                    console.log('hellooooooooo======email msg sent');
+                    const whatsappPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
+                        yield (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(paymentHtmlContent, bookingId, phone, paymentSuccessMessage);
+                    }));
+                    yield Promise.all(whatsappPromises);
+                    console.log('hellooooooooo======whatsapp msg sent');
+                    // //------------------------------author pdf send complete----------------------------------
                     yield session.commitTransaction();
                     yield session.endSession();
                     return res.redirect(`${config_1.default.return_Url}/dashboard/booking/${orderId}?message=Your Payment Is successful`);

@@ -23,11 +23,13 @@ import { Hotel } from '../hotel/hotel.model';
 import { getFormattedDate } from '../../../shared/getDate';
 import { generatePDFAndSendViaWhatsApp } from '../../../shared/generateSendPdfWhatsapp';
 import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
+import { Author } from '../author/author.model';
 
 //! Payment initiate
 const initPayment = async (data: string) => {
   //@ts-ignore
   const orderId = data?.orderId;
+  // console.log(orderId);
 
   const tran_id = generateTransactionId();
 
@@ -222,52 +224,34 @@ Fare.com.bd
               );
             });
 
-          // const client = new SendMailClient({ url, token });
+          // ----------------------------send cancel pdf to author mail and whatsapp---------------------
+          const authors = await Author.find({ hotel_id: hotel[0]?._id });
+          const authorEmail = authors?.map(author => author.email);
+          const authorPhone = authors?.map(author => author.phone);
 
-          // client
-          // .sendMail({
-          // from: {
-          // address: 'noreply@fare.com.bd',
-          // name: 'noreply - Fare.com.bd',
-          // },
-          // to: [
-          // {
-          // email_address: {
-          // address: users?.email,
-          // name: users?.name,
-          // },
-          // },
-          // ],
-          // subject: 'Booking Confirmation - Fare.com.bd',
-          // @ts-ignore
-          // htmlbody: paymentConfirmationEmailBody(users, bookingData),
-          // })
+          const emailPromises = authorEmail.map(async email => {
+            await generateSendPdfToEmail(
+              bookingId,
+              paymentHtmlContent,
+              email,
+              subject,
+              paymentSuccessMessage,
+            );
+          });
+          await Promise.all(emailPromises);
+          console.log('hellooooooooo======email msg sent');
 
-          // .then((resp: any) => console.log(resp, 'success'))
-          // .catch((error: any) => console.error(error));
-          // @ts-ignore
-          // const smsMessage = `Dear ${users?.name},
-          // Thank you for your payment!
-          // Invoice: ${orderId}
-          // Total amount: ${bookingData.totalPrice} BDT
-          // Status: PAID
-          // -
-          // Fare.com.bd
-          // `;
-
-          // try {
-          // const smsPayload = {
-          // sms: smsMessage,
-          // @ts-ignore
-          // number: users?.phone,
-          // };
-
-          // await sendSms(smsPayload);
-          // } catch (error) {
-          // @ts-ignore
-          // console.error('Error:', error.message);
-
-          // }
+          const whatsappPromises = authorPhone.map(async phone => {
+            await generatePDFAndSendViaWhatsApp(
+              paymentHtmlContent,
+              bookingId,
+              phone,
+              paymentSuccessMessage,
+            );
+          });
+          await Promise.all(whatsappPromises);
+          console.log('hellooooooooo======whatsapp msg sent');
+          // //------------------------------author pdf send complete----------------------------------
 
           await session.commitTransaction();
           await session.endSession();

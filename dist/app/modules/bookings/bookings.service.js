@@ -42,19 +42,16 @@ const node_schedule_1 = __importDefault(require("node-schedule"));
 const payment_model_1 = require("../payments/payment.model");
 const http_status_1 = __importDefault(require("http-status"));
 const getDate_1 = require("../../../shared/getDate");
-const generateSendPdfWhatsapp_1 = require("../../../shared/generateSendPdfWhatsapp");
 const jwtHelpers_1 = require("../../../helpers/jwtHelpers");
 const config_1 = __importDefault(require("../../../config"));
 const final_unpaid_booking_pdf_1 = require("../send-mail/final-unpaid-booking-pdf");
 const final_cancel_booking_pdf_1 = require("../send-mail/final-cancel-booking-pdf");
-const generatePdfSendEmail_1 = require("../../../shared/generatePdfSendEmail");
-const author_model_1 = require("../author/author.model");
 const send_sms_1 = require("../send-mail/send-sms");
 //----------------------------------------------
 // add booking
 //----------------------------------------------
 const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b;
+    var _a;
     const { status, request, bookingInfo, userId, primaryContact, couponCode, check_out_date, check_in_date, discountAmount, services, address, } = payload;
     const bookingId = (0, generateId_1.generateFormattedId)();
     const hotelId = bookingInfo.hotelId;
@@ -176,7 +173,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
         const checkOutDate = check_out_date;
         // console.log('dates -----------------', check_in_date);
         const result = yield bookings_model_1.Booking.create([bookingData]);
-        console.log(result);
+        // console.log(result);
         // const bookingRoomIds = result[0]?.bookingInfo?.rooms.map(
         //   (room: { roomId: any }) => room.roomId,
         // );
@@ -235,7 +232,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             const bookingId = result[0]._id.toString();
             const jobName = generateUniqueJobName(bookingId);
             node_schedule_1.default.scheduleJob(jobName, new Date(Date.now() + 30 * 60 * 1000), () => __awaiter(void 0, void 0, void 0, function* () {
-                var _c, _d;
+                var _b;
                 const booking = yield bookings_model_1.Booking.findById(bookingId);
                 console.log(booking);
                 if (booking && booking.paymentStatus === 'unpaid') {
@@ -259,8 +256,10 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
                         // Save the updated room
                         yield room.save();
                     }
+                    yield session.commitTransaction();
+                    // console.log('hellooooooooo====== room saved');
                     //----------------------  booking cancelling messsage --------------------------------------
-                    const booking_id = (_c = result[0]) === null || _c === void 0 ? void 0 : _c.bookingId;
+                    const booking_id = (_b = result[0]) === null || _b === void 0 ? void 0 : _b.bookingId;
                     const calcelHtmlContent = (0, final_cancel_booking_pdf_1.cancelBookingPDF)(UnPaidBookingInfo, bookingDetails);
                     const bookingCanceledsubject = `Cancel Booking - Fare.com.bd`;
                     const bookingCenceledmessage = `
@@ -277,31 +276,64 @@ Fare.com.bd
                         number: userNumber,
                     };
                     (0, send_sms_1.sendSms)(payload);
-                    //----------------------------send cancel pdf to author mail and whatsapp---------------------
-                    const authors = yield author_model_1.Author.find({ hotel_id: (_d = hotel[0]) === null || _d === void 0 ? void 0 : _d._id });
-                    const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
-                    const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
-                    const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {
-                        yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, calcelHtmlContent, email, bookingCanceledsubject, bookingCenceledmessage);
-                    }));
-                    yield Promise.all(emailPromises);
-                    const whatsappPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
-                        yield (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(calcelHtmlContent, bookingId, phone, bookingCenceledmessage);
-                    }));
-                    yield Promise.all(whatsappPromises);
-                    //------------------------------author pdf send complete----------------------------------
-                    (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, calcelHtmlContent, userEmail, bookingCanceledsubject, bookingCenceledmessage);
-                    (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(calcelHtmlContent, booking_id, userNumber, bookingCenceledmessage)
-                        .then(response => {
-                        console.log('booking canleded whatsap PDF function sent successfully ', response);
-                    })
-                        .catch(error => {
-                        console.error('Error generating and sending cancel PDF via WhatsApp', error);
-                    });
+                    // console.log('hellooooooooo====== cancel msg sent');
+                    // ----------------------------send cancel pdf to author mail and whatsapp---------------------
+                    // const authors = await Author.find({ hotel_id: hotel[0]?._id });
+                    // const authorEmail = authors?.map(author => author.email);
+                    // const authorPhone = authors?.map(author => author.phone);
+                    // const emailPromises = authorEmail.map(async email => {
+                    //   await generateSendPdfToEmail(
+                    //     bookingId,
+                    //     calcelHtmlContent,
+                    //     email,
+                    //     bookingCanceledsubject,
+                    //     bookingCenceledmessage,
+                    //   );
+                    // });
+                    // await Promise.all(emailPromises);
+                    // console.log('hellooooooooo======email msg sent');
+                    // const whatsappPromises = authorPhone.map(async phone => {
+                    //   await generatePDFAndSendViaWhatsApp(
+                    //     calcelHtmlContent,
+                    //     bookingId,
+                    //     phone,
+                    //     bookingCenceledmessage,
+                    //   );
+                    // });
+                    // await Promise.all(whatsappPromises);
+                    // console.log('hellooooooooo======whatsapp msg sent');
+                    // //------------------------------author pdf send complete----------------------------------
+                    // generateSendPdfToEmail(
+                    //   bookingId,
+                    //   calcelHtmlContent,
+                    //   userEmail as string,
+                    //   bookingCanceledsubject,
+                    //   bookingCenceledmessage,
+                    // );
+                    // console.log('hellooooooooo======email to user msg sent');
+                    // generatePDFAndSendViaWhatsApp(
+                    //   calcelHtmlContent,
+                    //   booking_id,
+                    //   userNumber,
+                    //   bookingCenceledmessage,
+                    // )
+                    // .then(response => {
+                    //   console.log(
+                    //     'booking canleded whatsap PDF function sent successfully ',
+                    //     response,
+                    //   );
+                    // })
+                    // .catch(error => {
+                    //   console.error(
+                    //     'Error generating and sending cancel PDF via WhatsApp',
+                    //     error,
+                    //   );
+                    // });
                 }
             }));
             // ------------------unpaid Booking pdf message send -----------------------------------
             const booking_id = (_a = result[0]) === null || _a === void 0 ? void 0 : _a.bookingId;
+            // console.log('hellooooooooo====== room saved', result);
             const unPaidMessage = `
 Hello ${userName},
 A Booking Order has been placed. Kindly pay your due bill to confirm booking.
@@ -314,35 +346,60 @@ Fare.com.bd
 `;
             const subject = `Booking Confirmation - Fare.com.bd`;
             const unpaidHtmlContent = (0, final_unpaid_booking_pdf_1.unPaidBookingPDF)(UnPaidBookingInfo, bookingDetails);
-            (0, generatePdfSendEmail_1.generateSendPdfToEmail)(booking_id, unpaidHtmlContent, userEmail, subject, unPaidMessage);
-            // send unpaid booking information to author
-            const authors = yield author_model_1.Author.find({ hotel_id: (_b = hotel[0]) === null || _b === void 0 ? void 0 : _b._id });
-            const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
-            const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
-            const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {
-                yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, unpaidHtmlContent, email, subject, unPaidMessage);
-            }));
-            yield Promise.all(emailPromises);
-            const whatsappPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
-                yield (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(unpaidHtmlContent, bookingId, phone, unPaidMessage);
-            }));
-            yield Promise.all(whatsappPromises);
+            // generateSendPdfToEmail(
+            //   booking_id,
+            //   unpaidHtmlContent,
+            //   userEmail as string,
+            //   subject,
+            //   unPaidMessage,
+            // );
+            // console.log('after sent mail ==================================', result);
+            // // send unpaid booking information to author
+            // const authors = await Author.find({ hotel_id: hotel[0]?._id });
+            // const authorEmail = authors?.map(author => author.email);
+            // const authorPhone = authors?.map(author => author.phone);
+            // const emailPromises = authorEmail.map(async email => {
+            //   await generateSendPdfToEmail(
+            //     bookingId,
+            //     unpaidHtmlContent,
+            //     email,
+            //     subject,
+            //     unPaidMessage,
+            //   );
+            // });
+            // await Promise.all(emailPromises);
+            // const whatsappPromises = authorPhone.map(async phone => {
+            //   await generatePDFAndSendViaWhatsApp(
+            //     unpaidHtmlContent,
+            //     bookingId,
+            //     phone,
+            //     unPaidMessage,
+            //   );
+            // });
+            // await Promise.all(whatsappPromises);
             const payload = {
                 sms: unPaidMessage,
                 number: userNumber,
             };
             (0, send_sms_1.sendSms)(payload);
-            (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(unpaidHtmlContent, booking_id, userNumber, unPaidMessage)
-                .then(response => {
-                console.log('generatePDFAndSendViaWhatsApp booking PDF sent successfully', response);
-            })
-                .catch(error => {
-                console.error('Error generating and sending PDF via WhatsApp', error);
-            });
+            // generatePDFAndSendViaWhatsApp(
+            //   unpaidHtmlContent,
+            //   booking_id,
+            //   userNumber,
+            //   unPaidMessage,
+            // )
+            //   .then(response => {
+            //     console.log(
+            //       'generatePDFAndSendViaWhatsApp booking PDF sent successfully',
+            //       response,
+            //     );
+            //   })
+            //   .catch(error => {
+            //     console.error('Error generating and sending PDF via WhatsApp', error);
+            //   });
         }
-        yield session.commitTransaction();
-        yield session.endSession();
-        console.log('hellooooooooo============================', result);
+        // await session.endSession();
+        // console.log('hellooooooooo============================', result);
         return result;
     }
     catch (error) {
@@ -355,16 +412,20 @@ Fare.com.bd
 // cancel booking
 // -----------------------------------------
 const cancelBookings = (bookingId) => __awaiter(void 0, void 0, void 0, function* () {
-    var _e, _f;
+    var _c, _d, _e;
     const booking = yield bookings_model_1.Booking.findOne({ bookingId });
     if (!booking) {
         throw new ApiError_1.default(http_status_1.default.NOT_FOUND, 'Booking not found');
     }
+    const roomIds = Array.isArray((_c = booking.BookedRoomdata) === null || _c === void 0 ? void 0 : _c.roomData)
+        ? booking.BookedRoomdata.roomData.map((room) => room.roomId)
+        : [];
+    console.log('room ids ====================== ', roomIds);
     const result = yield bookings_model_1.Booking.findOneAndUpdate({ bookingId }, { bookingStatus: 'canceled' }, { new: true });
     if ((result === null || result === void 0 ? void 0 : result.bookingStatus) === 'canceled') {
         const user = yield user_model_1.default.findById(result === null || result === void 0 ? void 0 : result.userId);
-        const bookingDetails = (_e = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _e === void 0 ? void 0 : _e.roomData;
-        const hotelId = (_f = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _f === void 0 ? void 0 : _f.hotelId;
+        const bookingDetails = (_d = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _d === void 0 ? void 0 : _d.roomData;
+        const hotelId = (_e = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _e === void 0 ? void 0 : _e.hotelId;
         const hotel = yield hotel_model_1.Hotel.find({ hotelId });
         const bookingId = result === null || result === void 0 ? void 0 : result.bookingId;
         const userEmail = user === null || user === void 0 ? void 0 : user.email;
@@ -392,8 +453,11 @@ const cancelBookings = (bookingId) => __awaiter(void 0, void 0, void 0, function
             address,
             totalNights,
         };
-        const calcelHtmlContent = (0, final_cancel_booking_pdf_1.cancelBookingPDF)(cancelBookingInfo, bookingDetails);
-        const bookingCanceledsubject = `Cancel Booking - Fare.com.bd`;
+        // const calcelHtmlContent = cancelBookingPDF(
+        //   cancelBookingInfo,
+        //   bookingDetails,
+        // );
+        // const bookingCanceledsubject = `Cancel Booking - Fare.com.bd`;
         const bookingCenceledmessage = `
 Dear ${userName},
 Your place order at Fare.com.bd is cancelling.
@@ -409,27 +473,82 @@ Fare.com.bd
             number: userNumber,
         };
         (0, send_sms_1.sendSms)(payload);
-        //----------------------------send cancel pdf to author mail and whatsapp---------------------
-        const authors = yield author_model_1.Author.find({ hotel_id: hotelId });
-        const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
-        const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
-        const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {
-            yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, calcelHtmlContent, email, bookingCanceledsubject, bookingCenceledmessage);
-        }));
-        yield Promise.all(emailPromises);
-        const whatsappPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
-            yield (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(calcelHtmlContent, bookingId, phone, bookingCenceledmessage);
-        }));
-        yield Promise.all(whatsappPromises);
+        for (const roomId of roomIds) {
+            // console.log('single room id =================', roomId);
+            const room = yield room_model_1.Room.findOne({ roomId: roomId });
+            if (!room) {
+                console.warn(`Room with ID ${roomId} not found`);
+                continue;
+            }
+            const parseDate = (dateString) => {
+                const [day, month, year] = dateString.split('/').map(Number);
+                return new Date(year, month - 1, day + 1); // Month is 0-indexed in JavaScript Date
+            };
+            const checkInDate = check_in_date;
+            const checkOutDate = check_out_date;
+            const startDate = parseDate(checkInDate);
+            const endDate = parseDate(checkOutDate);
+            console.log('dates =============================== ', startDate);
+            console.log('dates =============================== ', endDate);
+            room.availability.forEach((availabilityItem) => {
+                const availableDate = parseDate(availabilityItem.availableDate);
+                console.log(availableDate);
+                if (availableDate >= startDate && availableDate <= endDate) {
+                    availabilityItem.available = Math.max(0, availabilityItem.available + 1); // Ensure availability doesn't go below 0
+                }
+            });
+            // Save the updated room
+            yield room.save();
+        }
+        // //----------------------------send cancel pdf to author mail and whatsapp---------------------
+        // const authors = await Author.find({ hotel_id: hotelId });
+        // const authorEmail = authors?.map(author => author.email);
+        // const authorPhone = authors?.map(author => author.phone);
+        // const emailPromises = authorEmail.map(async email => {
+        //   await generateSendPdfToEmail(
+        //     bookingId,
+        //     calcelHtmlContent,
+        //     email,
+        //     bookingCanceledsubject,
+        //     bookingCenceledmessage,
+        //   );
+        // });
+        // await Promise.all(emailPromises);
+        // const whatsappPromises = authorPhone.map(async phone => {
+        //   await generatePDFAndSendViaWhatsApp(
+        //     calcelHtmlContent,
+        //     bookingId,
+        //     phone,
+        //     bookingCenceledmessage,
+        //   );
+        // });
+        // await Promise.all(whatsappPromises);
         //------------------------------author pdf send complete----------------------------------
-        (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, calcelHtmlContent, userEmail, bookingCanceledsubject, bookingCenceledmessage);
-        (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(calcelHtmlContent, bookingId, userNumber, bookingCenceledmessage)
-            .then(response => {
-            console.log('booking canleded whatsap PDF function sent successfully ', response);
-        })
-            .catch(error => {
-            console.error('Error generating and sending cancel PDF via WhatsApp', error);
-        });
+        // generateSendPdfToEmail(
+        //   bookingId,
+        //   calcelHtmlContent,
+        //   userEmail as string,
+        //   bookingCanceledsubject,
+        //   bookingCenceledmessage,
+        // );
+        // generatePDFAndSendViaWhatsApp(
+        //   calcelHtmlContent,
+        //   bookingId,
+        //   userNumber,
+        //   bookingCenceledmessage,
+        // )
+        //   .then(response => {
+        //     console.log(
+        //       'booking canleded whatsap PDF function sent successfully ',
+        //       response,
+        //     );
+        //   })
+        //   .catch(error => {
+        //     console.error(
+        //       'Error generating and sending cancel PDF via WhatsApp',
+        //       error,
+        //     );
+        //   });
     }
     return result;
 });
@@ -442,8 +561,8 @@ const myBookings = (id) => __awaiter(void 0, void 0, void 0, function* () {
         throw new ApiError_1.default(404, "You've no bookings yet");
     }
     const updatedBookings = yield Promise.all(bookings.map((booking) => __awaiter(void 0, void 0, void 0, function* () {
-        var _g;
-        const hotelId = (_g = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _g === void 0 ? void 0 : _g.hotelId;
+        var _f;
+        const hotelId = (_f = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _f === void 0 ? void 0 : _f.hotelId;
         // console.log('hello world ===========================', hotelId);
         // console.log(typeof hotelId);
         if (!hotelId) {
@@ -462,13 +581,13 @@ const myBookings = (id) => __awaiter(void 0, void 0, void 0, function* () {
 //booking details
 //-------------------------------------------------------
 const myBookingDetails = (id) => __awaiter(void 0, void 0, void 0, function* () {
-    var _h, _j, _k, _l;
+    var _g, _h, _j, _k;
     const result = yield bookings_model_1.Booking.findOne({ bookingId: id });
     // .populate('hotel')
     // .populate('rooms.room');
-    const hotelId = (_h = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _h === void 0 ? void 0 : _h.hotelId;
+    const hotelId = (_g = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _g === void 0 ? void 0 : _g.hotelId;
     const hotel = yield hotel_model_1.Hotel.find({ hotelId });
-    const hotelName = (_j = hotel[0]) === null || _j === void 0 ? void 0 : _j.name;
+    const hotelName = (_h = hotel[0]) === null || _h === void 0 ? void 0 : _h.name;
     if (!result) {
         throw new ApiError_1.default(404, "You've no booking yet");
     }
@@ -480,7 +599,7 @@ const myBookingDetails = (id) => __awaiter(void 0, void 0, void 0, function* () 
         check_in: result.check_in_date,
         check_out: result.check_out_date,
         //@ts-ignore
-        bookingInfo: (_l = (_k = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _k === void 0 ? void 0 : _k.roomData) === null || _l === void 0 ? void 0 : _l.map(bookingData => ({
+        bookingInfo: (_k = (_j = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _j === void 0 ? void 0 : _j.roomData) === null || _k === void 0 ? void 0 : _k.map(bookingData => ({
             adult: bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalAdult,
             child: bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalChild,
             room: bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalRoom,
@@ -539,11 +658,11 @@ const bookingsByPartner = (hotel_id, token) => __awaiter(void 0, void 0, void 0,
     return booking;
 });
 const partnerBookingDetails = (bookingId, token) => __awaiter(void 0, void 0, void 0, function* () {
-    var _m;
+    var _l;
     const { hotelId } = jwtHelpers_1.jwtHelpers.verifyToken(token, config_1.default.jwt.secret);
     const query = { 'BookedRoomdata.hotelId': hotelId, bookingId };
     const bookings = yield bookings_model_1.Booking.find(query).sort({ _id: -1 });
-    const userId = (_m = bookings[0]) === null || _m === void 0 ? void 0 : _m.userId;
+    const userId = (_l = bookings[0]) === null || _l === void 0 ? void 0 : _l.userId;
     const user = yield user_model_1.default.find({ _id: userId });
     if (bookings.length > 0 && user.length > 0) {
         const data = {

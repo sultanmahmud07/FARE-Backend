@@ -216,7 +216,7 @@ const bookings = async (payload: any) => {
     // console.log('dates -----------------', check_in_date);
 
     const result = await Booking.create([bookingData]);
-    console.log(result);
+    // console.log(result);
 
     // const bookingRoomIds = result[0]?.bookingInfo?.rooms.map(
     //   (room: { roomId: any }) => room.roomId,
@@ -335,6 +335,8 @@ const bookings = async (payload: any) => {
               await room.save();
             }
 
+            await session.commitTransaction();
+            // console.log('hellooooooooo====== room saved');
             //----------------------  booking cancelling messsage --------------------------------------
 
             const booking_id = result[0]?.bookingId;
@@ -360,61 +362,62 @@ Fare.com.bd
               number: userNumber,
             };
             sendSms(payload);
+            // console.log('hellooooooooo====== cancel msg sent');
+            // ----------------------------send cancel pdf to author mail and whatsapp---------------------
+            // const authors = await Author.find({ hotel_id: hotel[0]?._id });
+            // const authorEmail = authors?.map(author => author.email);
+            // const authorPhone = authors?.map(author => author.phone);
 
-            //----------------------------send cancel pdf to author mail and whatsapp---------------------
-            const authors = await Author.find({ hotel_id: hotel[0]?._id });
-            const authorEmail = authors?.map(author => author.email);
-            const authorPhone = authors?.map(author => author.phone);
+            // const emailPromises = authorEmail.map(async email => {
+            //   await generateSendPdfToEmail(
+            //     bookingId,
+            //     calcelHtmlContent,
+            //     email,
+            //     bookingCanceledsubject,
+            //     bookingCenceledmessage,
+            //   );
+            // });
+            // await Promise.all(emailPromises);
+            // console.log('hellooooooooo======email msg sent');
 
-            const emailPromises = authorEmail.map(async email => {
-              await generateSendPdfToEmail(
-                bookingId,
-                calcelHtmlContent,
-                email,
-                bookingCanceledsubject,
-                bookingCenceledmessage,
-              );
-            });
-            await Promise.all(emailPromises);
+            // const whatsappPromises = authorPhone.map(async phone => {
+            //   await generatePDFAndSendViaWhatsApp(
+            //     calcelHtmlContent,
+            //     bookingId,
+            //     phone,
+            //     bookingCenceledmessage,
+            //   );
+            // });
+            // await Promise.all(whatsappPromises);
+            // console.log('hellooooooooo======whatsapp msg sent');
+            // //------------------------------author pdf send complete----------------------------------
 
-            const whatsappPromises = authorPhone.map(async phone => {
-              await generatePDFAndSendViaWhatsApp(
-                calcelHtmlContent,
-                bookingId,
-                phone,
-                bookingCenceledmessage,
-              );
-            });
-            await Promise.all(whatsappPromises);
-
-            //------------------------------author pdf send complete----------------------------------
-
-            generateSendPdfToEmail(
-              bookingId,
-              calcelHtmlContent,
-              userEmail as string,
-              bookingCanceledsubject,
-              bookingCenceledmessage,
-            );
-
-            generatePDFAndSendViaWhatsApp(
-              calcelHtmlContent,
-              booking_id,
-              userNumber,
-              bookingCenceledmessage,
-            )
-              .then(response => {
-                console.log(
-                  'booking canleded whatsap PDF function sent successfully ',
-                  response,
-                );
-              })
-              .catch(error => {
-                console.error(
-                  'Error generating and sending cancel PDF via WhatsApp',
-                  error,
-                );
-              });
+            // generateSendPdfToEmail(
+            //   bookingId,
+            //   calcelHtmlContent,
+            //   userEmail as string,
+            //   bookingCanceledsubject,
+            //   bookingCenceledmessage,
+            // );
+            // console.log('hellooooooooo======email to user msg sent');
+            // generatePDFAndSendViaWhatsApp(
+            //   calcelHtmlContent,
+            //   booking_id,
+            //   userNumber,
+            //   bookingCenceledmessage,
+            // )
+            // .then(response => {
+            //   console.log(
+            //     'booking canleded whatsap PDF function sent successfully ',
+            //     response,
+            //   );
+            // })
+            // .catch(error => {
+            //   console.error(
+            //     'Error generating and sending cancel PDF via WhatsApp',
+            //     error,
+            //   );
+            // });
           }
         },
       );
@@ -422,6 +425,7 @@ Fare.com.bd
       // ------------------unpaid Booking pdf message send -----------------------------------
 
       const booking_id = result[0]?.bookingId;
+      // console.log('hellooooooooo====== room saved', result);
 
       const unPaidMessage = `
 Hello ${userName},
@@ -441,40 +445,40 @@ Fare.com.bd
         bookingDetails,
       );
 
-      generateSendPdfToEmail(
-        booking_id,
-        unpaidHtmlContent,
-        userEmail as string,
-        subject,
-        unPaidMessage,
-      );
+      // generateSendPdfToEmail(
+      //   booking_id,
+      //   unpaidHtmlContent,
+      //   userEmail as string,
+      //   subject,
+      //   unPaidMessage,
+      // );
+      // console.log('after sent mail ==================================', result);
+      // // send unpaid booking information to author
 
-      // send unpaid booking information to author
+      // const authors = await Author.find({ hotel_id: hotel[0]?._id });
+      // const authorEmail = authors?.map(author => author.email);
+      // const authorPhone = authors?.map(author => author.phone);
 
-      const authors = await Author.find({ hotel_id: hotel[0]?._id });
-      const authorEmail = authors?.map(author => author.email);
-      const authorPhone = authors?.map(author => author.phone);
+      // const emailPromises = authorEmail.map(async email => {
+      //   await generateSendPdfToEmail(
+      //     bookingId,
+      //     unpaidHtmlContent,
+      //     email,
+      //     subject,
+      //     unPaidMessage,
+      //   );
+      // });
+      // await Promise.all(emailPromises);
 
-      const emailPromises = authorEmail.map(async email => {
-        await generateSendPdfToEmail(
-          bookingId,
-          unpaidHtmlContent,
-          email,
-          subject,
-          unPaidMessage,
-        );
-      });
-      await Promise.all(emailPromises);
-
-      const whatsappPromises = authorPhone.map(async phone => {
-        await generatePDFAndSendViaWhatsApp(
-          unpaidHtmlContent,
-          bookingId,
-          phone,
-          unPaidMessage,
-        );
-      });
-      await Promise.all(whatsappPromises);
+      // const whatsappPromises = authorPhone.map(async phone => {
+      //   await generatePDFAndSendViaWhatsApp(
+      //     unpaidHtmlContent,
+      //     bookingId,
+      //     phone,
+      //     unPaidMessage,
+      //   );
+      // });
+      // await Promise.all(whatsappPromises);
 
       const payload = {
         sms: unPaidMessage,
@@ -482,25 +486,25 @@ Fare.com.bd
       };
       sendSms(payload);
 
-      generatePDFAndSendViaWhatsApp(
-        unpaidHtmlContent,
-        booking_id,
-        userNumber,
-        unPaidMessage,
-      )
-        .then(response => {
-          console.log(
-            'generatePDFAndSendViaWhatsApp booking PDF sent successfully',
-            response,
-          );
-        })
-        .catch(error => {
-          console.error('Error generating and sending PDF via WhatsApp', error);
-        });
+      // generatePDFAndSendViaWhatsApp(
+      //   unpaidHtmlContent,
+      //   booking_id,
+      //   userNumber,
+      //   unPaidMessage,
+      // )
+      //   .then(response => {
+      //     console.log(
+      //       'generatePDFAndSendViaWhatsApp booking PDF sent successfully',
+      //       response,
+      //     );
+      //   })
+      //   .catch(error => {
+      //     console.error('Error generating and sending PDF via WhatsApp', error);
+      //   });
     }
-    await session.commitTransaction();
-    await session.endSession();
-    console.log('hellooooooooo============================', result);
+
+    // await session.endSession();
+    // console.log('hellooooooooo============================', result);
     return result;
   } catch (error) {
     console.log(error);
@@ -519,7 +523,12 @@ const cancelBookings = async (bookingId: string) => {
   if (!booking) {
     throw new ApiError(httpStatus.NOT_FOUND, 'Booking not found');
   }
-
+  const roomIds = Array.isArray(booking.BookedRoomdata?.roomData)
+    ? booking.BookedRoomdata.roomData.map(
+        (room: { roomId: any }) => room.roomId,
+      )
+    : [];
+  console.log('room ids ====================== ', roomIds);
   const result = await Booking.findOneAndUpdate(
     { bookingId },
     { bookingStatus: 'canceled' },
@@ -560,12 +569,12 @@ const cancelBookings = async (bookingId: string) => {
       totalNights,
     };
 
-    const calcelHtmlContent = cancelBookingPDF(
-      cancelBookingInfo,
-      bookingDetails,
-    );
+    // const calcelHtmlContent = cancelBookingPDF(
+    //   cancelBookingInfo,
+    //   bookingDetails,
+    // );
 
-    const bookingCanceledsubject = `Cancel Booking - Fare.com.bd`;
+    // const bookingCanceledsubject = `Cancel Booking - Fare.com.bd`;
 
     const bookingCenceledmessage = `
 Dear ${userName},
@@ -586,59 +595,94 @@ Fare.com.bd
 
     sendSms(payload);
 
-    //----------------------------send cancel pdf to author mail and whatsapp---------------------
-    const authors = await Author.find({ hotel_id: hotelId });
-    const authorEmail = authors?.map(author => author.email);
-    const authorPhone = authors?.map(author => author.phone);
+    for (const roomId of roomIds) {
+      // console.log('single room id =================', roomId);
+      const room = await Room.findOne({ roomId: roomId });
 
-    const emailPromises = authorEmail.map(async email => {
-      await generateSendPdfToEmail(
-        bookingId,
-        calcelHtmlContent,
-        email,
-        bookingCanceledsubject,
-        bookingCenceledmessage,
-      );
-    });
-    await Promise.all(emailPromises);
+      if (!room) {
+        console.warn(`Room with ID ${roomId} not found`);
+        continue;
+      }
+      const parseDate = (dateString: string) => {
+        const [day, month, year] = dateString.split('/').map(Number);
+        return new Date(year, month - 1, day + 1); // Month is 0-indexed in JavaScript Date
+      };
 
-    const whatsappPromises = authorPhone.map(async phone => {
-      await generatePDFAndSendViaWhatsApp(
-        calcelHtmlContent,
-        bookingId,
-        phone,
-        bookingCenceledmessage,
-      );
-    });
-    await Promise.all(whatsappPromises);
+      const checkInDate = check_in_date as string;
+      const checkOutDate = check_out_date as string;
+      const startDate = parseDate(checkInDate);
+      const endDate = parseDate(checkOutDate);
+
+      console.log('dates =============================== ', startDate);
+      console.log('dates =============================== ', endDate);
+
+      room.availability.forEach((availabilityItem: any) => {
+        const availableDate = parseDate(availabilityItem.availableDate);
+        console.log(availableDate);
+        if (availableDate >= startDate && availableDate <= endDate) {
+          availabilityItem.available = Math.max(
+            0,
+            availabilityItem.available + 1,
+          ); // Ensure availability doesn't go below 0
+        }
+      });
+
+      // Save the updated room
+      await room.save();
+    }
+    // //----------------------------send cancel pdf to author mail and whatsapp---------------------
+    // const authors = await Author.find({ hotel_id: hotelId });
+    // const authorEmail = authors?.map(author => author.email);
+    // const authorPhone = authors?.map(author => author.phone);
+
+    // const emailPromises = authorEmail.map(async email => {
+    //   await generateSendPdfToEmail(
+    //     bookingId,
+    //     calcelHtmlContent,
+    //     email,
+    //     bookingCanceledsubject,
+    //     bookingCenceledmessage,
+    //   );
+    // });
+    // await Promise.all(emailPromises);
+
+    // const whatsappPromises = authorPhone.map(async phone => {
+    //   await generatePDFAndSendViaWhatsApp(
+    //     calcelHtmlContent,
+    //     bookingId,
+    //     phone,
+    //     bookingCenceledmessage,
+    //   );
+    // });
+    // await Promise.all(whatsappPromises);
 
     //------------------------------author pdf send complete----------------------------------
-    generateSendPdfToEmail(
-      bookingId,
-      calcelHtmlContent,
-      userEmail as string,
-      bookingCanceledsubject,
-      bookingCenceledmessage,
-    );
+    // generateSendPdfToEmail(
+    //   bookingId,
+    //   calcelHtmlContent,
+    //   userEmail as string,
+    //   bookingCanceledsubject,
+    //   bookingCenceledmessage,
+    // );
 
-    generatePDFAndSendViaWhatsApp(
-      calcelHtmlContent,
-      bookingId,
-      userNumber,
-      bookingCenceledmessage,
-    )
-      .then(response => {
-        console.log(
-          'booking canleded whatsap PDF function sent successfully ',
-          response,
-        );
-      })
-      .catch(error => {
-        console.error(
-          'Error generating and sending cancel PDF via WhatsApp',
-          error,
-        );
-      });
+    // generatePDFAndSendViaWhatsApp(
+    //   calcelHtmlContent,
+    //   bookingId,
+    //   userNumber,
+    //   bookingCenceledmessage,
+    // )
+    //   .then(response => {
+    //     console.log(
+    //       'booking canleded whatsap PDF function sent successfully ',
+    //       response,
+    //     );
+    //   })
+    //   .catch(error => {
+    //     console.error(
+    //       'Error generating and sending cancel PDF via WhatsApp',
+    //       error,
+    //     );
+    //   });
   }
 
   return result;
