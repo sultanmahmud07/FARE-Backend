@@ -33,12 +33,10 @@ const hotel_model_1 = require("../hotel/hotel.model");
 const getDate_1 = require("../../../shared/getDate");
 const generateSendPdfWhatsapp_1 = require("../../../shared/generateSendPdfWhatsapp");
 const generatePdfSendEmail_1 = require("../../../shared/generatePdfSendEmail");
-const author_model_1 = require("../author/author.model");
 //! Payment initiate
 const initPayment = (data) => __awaiter(void 0, void 0, void 0, function* () {
     //@ts-ignore
     const orderId = data === null || data === void 0 ? void 0 : data.orderId;
-    // console.log(orderId);
     const tran_id = (0, generateId_1.generateTransactionId)();
     const bookingData = yield bookings_model_1.Booking.findOne({ bookingId: orderId });
     const user = yield user_model_1.default.findById(bookingData === null || bookingData === void 0 ? void 0 : bookingData.userId);
@@ -61,7 +59,7 @@ const initPayment = (data) => __awaiter(void 0, void 0, void 0, function* () {
 // ! Callback
 //data: any,
 const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b, _c;
+    var _a, _b;
     const orderId = data === null || data === void 0 ? void 0 : data.value_a;
     try {
         const response = yield (0, axios_1.default)({
@@ -177,21 +175,47 @@ Fare.com.bd
                         .catch(error => {
                         console.error('Error generating and sending PDF via WhatsApp:-----', error);
                     });
-                    // ----------------------------send cancel pdf to author mail and whatsapp---------------------
-                    const authors = yield author_model_1.Author.find({ hotel_id: (_c = hotel[0]) === null || _c === void 0 ? void 0 : _c._id });
-                    const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
-                    const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
-                    const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {
-                        yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, paymentHtmlContent, email, subject, paymentSuccessMessage);
-                    }));
-                    yield Promise.all(emailPromises);
-                    console.log('hellooooooooo======email msg sent');
-                    const whatsappPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
-                        yield (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(paymentHtmlContent, bookingId, phone, paymentSuccessMessage);
-                    }));
-                    yield Promise.all(whatsappPromises);
-                    console.log('hellooooooooo======whatsapp msg sent');
-                    // //------------------------------author pdf send complete----------------------------------
+                    // const client = new SendMailClient({ url, token });
+                    // client
+                    // .sendMail({
+                    // from: {
+                    // address: 'noreply@fare.com.bd',
+                    // name: 'noreply - Fare.com.bd',
+                    // },
+                    // to: [
+                    // {
+                    // email_address: {
+                    // address: users?.email,
+                    // name: users?.name,
+                    // },
+                    // },
+                    // ],
+                    // subject: 'Booking Confirmation - Fare.com.bd',
+                    // @ts-ignore
+                    // htmlbody: paymentConfirmationEmailBody(users, bookingData),
+                    // })
+                    // .then((resp: any) => console.log(resp, 'success'))
+                    // .catch((error: any) => console.error(error));
+                    // @ts-ignore
+                    // const smsMessage = `Dear ${users?.name},
+                    // Thank you for your payment!
+                    // Invoice: ${orderId}
+                    // Total amount: ${bookingData.totalPrice} BDT
+                    // Status: PAID
+                    // -
+                    // Fare.com.bd
+                    // `;
+                    // try {
+                    // const smsPayload = {
+                    // sms: smsMessage,
+                    // @ts-ignore
+                    // number: users?.phone,
+                    // };
+                    // await sendSms(smsPayload);
+                    // } catch (error) {
+                    // @ts-ignore
+                    // console.error('Error:', error.message);
+                    // }
                     yield session.commitTransaction();
                     yield session.endSession();
                 }
