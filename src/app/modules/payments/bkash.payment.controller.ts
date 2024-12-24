@@ -32,14 +32,14 @@ const getPayment = async (req: Request, res: Response) => {
       return res.status(404).send('Order Not Found');
     }
 
-    if (booking.totalPrice === 0) {
+    if (booking.paybleAmount === 0) {
       return res.send({
         message:
           'There is no outstanding amount, so there is no need to make a payment',
       });
     }
 
-    const amount = booking.totalPrice;
+    const amount = booking.paybleAmount;
     const callback = `${config.base_url}/payment/bkash/callback`;
     const cancelUrl =
       req.query.cancel_url ||
@@ -142,6 +142,8 @@ const paymentCallback = async (req: Request, res: Response) => {
         const userName = users?.name;
         const userNumber = users?.phone || booking.primaryContact?.number;
         const totalPrice = booking?.totalPrice;
+        const paybleAmount = booking?.paybleAmount;
+        const dueAmount = booking?.dueAmount;
         const quantity = booking?.roomQuantity;
         const totalNights = booking?.totalNights;
         const address = booking?.address;
@@ -149,11 +151,13 @@ const paymentCallback = async (req: Request, res: Response) => {
         const hotel = await Hotel.find({ hotelId: hotelId });
         const hotelName = hotel[0]?.name;
 
-        if (Number(paidAmount) !== booking.totalPrice) {
+        if (Number(paidAmount) !== booking.paybleAmount) {
           return res.redirect(
             `${config.return_Url}/dashboard/booking/${orderId}?message=Please pay full amount to successfully confirm your payment`,
           );
         }
+
+        // console.log('step 1 =============================');
 
         if (trxID) {
           const newTransaction = new Transaction({
@@ -170,6 +174,8 @@ const paymentCallback = async (req: Request, res: Response) => {
 
           await newTransaction.save();
 
+          // console.log('step 2 =============================');
+
           const result = await Booking.updateOne(
             { _id: booking._id },
             {
@@ -182,6 +188,8 @@ const paymentCallback = async (req: Request, res: Response) => {
             },
           );
 
+          // console.log('step 3=============================');
+
           const date = getFormattedDate();
 
           const paidBookingInfo = {
@@ -191,6 +199,8 @@ const paymentCallback = async (req: Request, res: Response) => {
             check_in_date: booking?.check_in_date,
             check_out_date: booking?.check_out_date,
             totalPrice,
+            paybleAmount,
+            dueAmount,
             date,
             // @ts-ignore
             hotelName: hotelName,
@@ -207,12 +217,26 @@ const paymentCallback = async (req: Request, res: Response) => {
             paidBookingInfo,
             bookingDetails,
           );
-
+          // console.log('step 4=============================');
           const paymentSuccessMessage = `
 Hello ${userName},
 Thank you for your payment! Your booking has been successfully confirmed.
 Booking ID: ${orderId}
-Total Amount Paid: BDT ${totalPrice}
+Total Amount: BDT ${totalPrice}
+Amount Paid: BDT ${paybleAmount} and Rest of the Amount BDT ${dueAmount} you have to pay physically in hotel. 
+Status: CONFIRMED
+
+If you have any further questions or need assistance, feel free to contact us.
+-
+Fare.com.bd
+`;
+          const paymentSuccessMessageAuthor = `
+Hello Sir,
+An Order has been successfully confirmed.
+Booking ID: ${orderId}
+Total Amount: BDT ${totalPrice}
+Amount paid: BDT ${paybleAmount}
+Due Amount: BDT ${dueAmount}
 Status: CONFIRMED
 If you have any further questions or need assistance, feel free to contact us.
 -
@@ -230,7 +254,7 @@ Fare.com.bd
             subject,
             paymentSuccessMessage,
           );
-
+          // console.log('step 5=============================');
           generatePDFAndSendViaWhatsApp(
             paymentHtmlContent,
             BookingId,
@@ -256,34 +280,76 @@ Fare.com.bd
           };
 
           sendSms(payload);
+          // console.log('step 6=============================');
 
-          // ----------------------------send cancel pdf to author mail and whatsapp---------------------
+          // ----------------------------send pdf to author mail and whatsapp---------------------
           const authors = await Author.find({ hotel_id: hotel[0]?._id });
+          // console.log('step 7=============================');
+          // console.log(authors);
           const authorEmail = authors?.map(author => author.email);
           const authorPhone = authors?.map(author => author.phone);
-
+          // console.log(
+          //   // 'step 8 ============ author email==========',
+          //   authorEmail,
+          // );
+          // console.log(
+          //   // 'step 9 ============ author phone==========',
+          //   authorPhone,
+          // );
           const emailPromises = authorEmail.map(async email => {
-            await generateSendPdfToEmail(
-              bookingId,
-              paymentHtmlContent,
-              email,
-              subject,
-              paymentSuccessMessage,
-            );
+            // console.log('email promises ===', email);
+            try {
+              await generateSendPdfToEmail(
+                bookingId,
+                paymentHtmlContent,
+                email,
+                subject,
+                paymentSuccessMessageAuthor,
+              );
+            } catch (err) {
+              console.error('Error sending email to:', email, err);
+            }
           });
-          await Promise.all(emailPromises);
-          console.log('hellooooooooo======email msg sent');
+          await Promise.allSettled(emailPromises); // Continue even if some emails fail
+          // console.log('step 10 ========== author Emails sent===========');
 
           const whatsappPromises = authorPhone.map(async phone => {
-            await generatePDFAndSendViaWhatsApp(
-              paymentHtmlContent,
-              bookingId,
-              phone,
-              paymentSuccessMessage,
-            );
+            // console.log('whatsapp promises============', phone);
+            try {
+              await generatePDFAndSendViaWhatsApp(
+                paymentHtmlContent,
+                bookingId,
+                phone,
+                paymentSuccessMessageAuthor,
+              );
+            } catch (err) {
+              console.error('Error sending WhatsApp message to:', phone, err);
+            }
           });
-          await Promise.all(whatsappPromises);
-          console.log('hellooooooooo======whatsapp msg sent');
+          await Promise.allSettled(whatsappPromises); // Continue even if some messages fail
+          // console.log(
+          //   'step 11 ========== author WhatsApp messages sent===================',
+          // );
+
+          const smsPromises = authorPhone.map(async phone => {
+            const authorPayload = {
+              sms: paymentSuccessMessageAuthor,
+              number: phone,
+            };
+
+            try {
+              await sendSms(authorPayload);
+              // console.log(
+              //   `step 12 ================== SMS sent successfully to ${phone}`,
+              // );
+            } catch (err) {
+              console.error(`Error sending SMS to ${phone}:`, err);
+            }
+          });
+
+          await Promise.allSettled(smsPromises); // Ensure all SMS are attempted even if some fail
+          // console.log('All SMS operations completed=================');
+
           // //------------------------------author pdf send complete----------------------------------
 
           await session.commitTransaction();

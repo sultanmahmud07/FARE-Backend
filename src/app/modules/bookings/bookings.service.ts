@@ -168,6 +168,8 @@ const bookings = async (payload: any) => {
     });
 
     const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
+    const paybleAmount = Math.ceil(totalPrice / 2);
+    const dueAmount = totalPrice - paybleAmount;
 
     // const coupon = await Coupon.findOne({ code: couponCode }).session(session);
     // if (coupon) {
@@ -204,6 +206,8 @@ const bookings = async (payload: any) => {
       BookedRoomdata,
       services,
       totalPrice,
+      paybleAmount,
+      dueAmount,
       totalNumberOfGuest,
       totalNights,
       roomQuantity,
@@ -300,12 +304,13 @@ const bookings = async (payload: any) => {
         new Date(Date.now() + 30 * 60 * 1000),
         async () => {
           const booking = await Booking.findById(bookingId);
-          console.log(booking);
+          // console.log(booking);
           if (booking && booking.paymentStatus === 'unpaid') {
             await Booking.findOneAndUpdate(
               { _id: bookingId },
               {
                 paymentStatus: 'canceled',
+                bookingStatus: 'canceled',
               },
               { new: true },
             );
@@ -432,6 +437,7 @@ Hello ${userName},
 A Booking Order has been placed. Kindly pay your due bill to confirm booking.
 Booking ID : ${booking_id}
 Total Amount : BDT ${totalPrice}
+You have to pay : BDT ${paybleAmount}
 Status : UNPAID
 Due Time : 30 Minutes left
 -
@@ -528,7 +534,7 @@ const cancelBookings = async (bookingId: string) => {
         (room: { roomId: any }) => room.roomId,
       )
     : [];
-  console.log('room ids ====================== ', roomIds);
+  // console.log('room ids ====================== ', roomIds);
   const result = await Booking.findOneAndUpdate(
     { bookingId },
     { bookingStatus: 'canceled' },
@@ -546,6 +552,8 @@ const cancelBookings = async (bookingId: string) => {
     const userName = user?.name;
     const userNumber = user?.phone || booking.primaryContact.number;
     const totalPrice = result?.totalPrice;
+    const paybleAmount = result?.paybleAmount;
+    const dueAmount = result?.dueAmount;
     const quantity = result?.roomQuantity;
     const totalNights = result?.totalNights;
     const address = result?.address;
@@ -560,6 +568,8 @@ const cancelBookings = async (bookingId: string) => {
       check_in_date,
       check_out_date,
       totalPrice,
+      paybleAmount,
+      dueAmount,
       // @ts-ignore
       hotelName: hotel[0].name,
       bookingId,
@@ -613,12 +623,12 @@ Fare.com.bd
       const startDate = parseDate(checkInDate);
       const endDate = parseDate(checkOutDate);
 
-      console.log('dates =============================== ', startDate);
-      console.log('dates =============================== ', endDate);
+      // console.log('dates =============================== ', startDate);
+      // console.log('dates =============================== ', endDate);
 
       room.availability.forEach((availabilityItem: any) => {
         const availableDate = parseDate(availabilityItem.availableDate);
-        console.log(availableDate);
+        // console.log(availableDate);
         if (availableDate >= startDate && availableDate <= endDate) {
           availabilityItem.available = Math.max(
             0,
@@ -694,7 +704,7 @@ Fare.com.bd
 
 const myBookings = async (id: string) => {
   const bookings = await Booking.find({ userId: id }).sort({ _id: -1 });
-
+  console.log(bookings);
   if (!bookings || bookings.length === 0) {
     throw new ApiError(404, "You've no bookings yet");
   }
@@ -714,9 +724,11 @@ const myBookings = async (id: string) => {
         throw new ApiError(500, `Hotel with ID ${hotelId} not found`);
       }
       const hotelName = hotel.name;
+      const hotelSlag = hotel.slag;
       return {
         ...booking.toObject(),
         hotelName: hotelName,
+        hotelSlag: hotelSlag,
       };
     }),
   );
@@ -889,7 +901,9 @@ const confirmedBooking = async (id: string) => {
     orderId: result.bookingId,
     // @ts-ignore
     userName: user.name,
-    dueAmount: result.totalPrice,
+    totalPrice: result.totalPrice,
+    paybleAmount: result.paybleAmount,
+    dueAmount: result.dueAmount,
     createdAt: result.createdAt,
   };
   console.log(bookingData);

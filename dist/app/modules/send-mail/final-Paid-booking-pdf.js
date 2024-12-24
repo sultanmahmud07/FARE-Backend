@@ -3,7 +3,9 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.bookingPaidPDF = void 0;
-const bookingPaidPDF = (paidBookingInfo, bookingDetails) => `
+const bookingPaidPDF = (paidBookingInfo, bookingDetails) => {
+    var _a;
+    return `
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html lang="en">
   <head>
@@ -390,9 +392,9 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails) => `
           <th class="item-poperty">AMOUNT</th>
         </tr>
           ${bookingDetails
-    .map(
-//@ts-ignore
-info => `
+        .map(
+    //@ts-ignore
+    info => `
             <tr>
               <td class="item-left">
                 
@@ -404,23 +406,30 @@ info => `
               </td>
               <td class="amount-right">
                 
-                <p class="item-bg">  BDT ${info.roomPrice * info.totalDays * info.totalRoom}</p>
+                <p class="item-bg">  BDT ${
+    // info.roomPrice * info.totalDays * info.totalRoom
+    info.totalPerRoomPrice}</p>
               </td>
             </tr>
             `)
-    .join('')}
+        .join('')}
           </table>
           <table class="item-total-amount">
             <tr>
               <td class="item-amount">
                 <h4>Subtotal :</h4>
                 <h4>Discount :</h4>
+                <h4>Paid Amount :</h4>
+                <h4>Due Amount :</h4>
+                <h4>Extra Service: ${(_a = paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.services) === null || _a === void 0 ? void 0 : _a.map((s) => `<span  class="extra">${s} </span>`)}</h4> 
               </td>
               <td>
                 <p class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.totalPrice}</p>
                 <p class="amount">BDT  ${(paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.discountAmount)
-    ? paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.discountAmount
-    : '0'}</p>
+        ? paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.discountAmount
+        : '0'}</p>
+                <p class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.paybleAmount}</p>
+                <p class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.dueAmount}</p>
               </td>
             </tr>
           </table>
@@ -460,7 +469,7 @@ info => `
                 </td>
                 <td class="transaction-center">
                   <h4 class="item-poperty">AMOUNT</h4>
-                  <p class="item-bg">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.totalPrice}</p>
+                  <p class="item-bg">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.paybleAmount}</p>
                 </td>
               </tr>
             </table>
@@ -469,10 +478,10 @@ info => `
             <table class="balance-table">
               <tr>
                 <td>
-                  <h4>Balance :</h4>
+                  <h4>Due :</h4>
                 </td>
                 <td>
-                  <h4 class="amount">BDT 11,250</h4>
+                  <h4 class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.dueAmount}</h4>
                 </td>
               </tr>
             </table>
@@ -568,4 +577,5 @@ info => `
 
 
 `;
+};
 exports.bookingPaidPDF = bookingPaidPDF;

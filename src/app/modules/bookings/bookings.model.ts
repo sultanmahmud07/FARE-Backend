@@ -201,6 +201,12 @@ const bookingSchema = new Schema<any>(
     totalPrice: {
       type: Number,
     },
+    paybleAmount: {
+      type: Number,
+    },
+    dueAmount: {
+      type: Number,
+    },
     totalNumberOfGuest: {
       type: Number,
     },

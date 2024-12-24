@@ -33,6 +33,7 @@ const hotel_model_1 = require("../hotel/hotel.model");
 const getDate_1 = require("../../../shared/getDate");
 const generateSendPdfWhatsapp_1 = require("../../../shared/generateSendPdfWhatsapp");
 const generatePdfSendEmail_1 = require("../../../shared/generatePdfSendEmail");
+const author_model_1 = require("../author/author.model");
 //! Payment initiate
 const initPayment = (data) => __awaiter(void 0, void 0, void 0, function* () {
     //@ts-ignore
@@ -45,6 +46,8 @@ const initPayment = (data) => __awaiter(void 0, void 0, void 0, function* () {
     }
     const paymentSession = yield ssl_utils_1.sslService.initPayment({
         total_amount: bookingData.totalPrice,
+        payble_amount: bookingData.paybleAmount,
+        due_mount: bookingData.dueAmount,
         tran_id: tran_id,
         //@ts-ignore
         cus_name: user.name,
@@ -59,7 +62,7 @@ const initPayment = (data) => __awaiter(void 0, void 0, void 0, function* () {
 // ! Callback
 //data: any,
 const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b;
+    var _a, _b, _c;
     const orderId = data === null || data === void 0 ? void 0 : data.value_a;
     try {
         const response = yield (0, axios_1.default)({
@@ -77,12 +80,14 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
             throw new ApiError_1.default(404, 'Booking not found');
         }
         const user = yield user_model_1.default.findById(bookingData.userId);
-        const bookingPrice = Number(bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalPrice);
+        const bookingPrice = Number(bookingData === null || bookingData === void 0 ? void 0 : bookingData.paybleAmount);
         const bookingId = bookingData === null || bookingData === void 0 ? void 0 : bookingData.bookingId;
         const userEmail = user === null || user === void 0 ? void 0 : user.email;
         const userName = user === null || user === void 0 ? void 0 : user.name;
         const userNumber = user === null || user === void 0 ? void 0 : user.phone;
         const totalPrice = bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalPrice;
+        const paybleAmount = bookingData === null || bookingData === void 0 ? void 0 : bookingData.paybleAmount;
+        const dueAmount = bookingData === null || bookingData === void 0 ? void 0 : bookingData.dueAmount;
         const totalNights = bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalNights;
         const address = bookingData === null || bookingData === void 0 ? void 0 : bookingData.address;
         const quantity = bookingData === null || bookingData === void 0 ? void 0 : bookingData.roomQuantity;
@@ -103,7 +108,7 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
                         booking_id: bookingData._id,
                         hotel_id: hotelId,
                         order_id: data === null || data === void 0 ? void 0 : data.value_a,
-                        amount: bookingData.totalPrice,
+                        amount: bookingData.paybleAmount,
                         transaction_id: data === null || data === void 0 ? void 0 : data.tran_id,
                         paymentID: (0, generateId_1.generatePaymentID)(),
                         note: 'Payment for Room Booking',
@@ -138,6 +143,8 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
                         check_in_date: booking === null || booking === void 0 ? void 0 : booking.check_in_date,
                         check_out_date: booking === null || booking === void 0 ? void 0 : booking.check_out_date,
                         totalPrice,
+                        paybleAmount,
+                        dueAmount,
                         date,
                         // @ts-ignore
                         hotelName: hotel === null || hotel === void 0 ? void 0 : hotel.name,
@@ -154,7 +161,20 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
 Hello ${userName},
 Thank you for your payment! Your booking has been successfully confirmed.
 Booking ID : ${bookingId}
-Total Amount : BDT ${totalPrice}
+Total Amount: BDT ${totalPrice}
+Amount Paid: BDT ${paybleAmount} and Rest of the Amount BDT ${dueAmount} you have to pay physically in hotel. 
+Status: CONFIRMED
+If you have any further questions or need assistance, feel free to contact us.
+-
+Fare.com.bd
+`;
+                    const paymentSuccessMessageAuthor = `
+Hello Sir,
+An Order has been successfully confirmed.
+Booking ID: ${orderId}
+Total Amount: BDT ${totalPrice}
+Amount paid: BDT ${paybleAmount}
+Due Amount: BDT ${dueAmount}
 Status: CONFIRMED
 If you have any further questions or need assistance, feel free to contact us.
 -
@@ -175,47 +195,62 @@ Fare.com.bd
                         .catch(error => {
                         console.error('Error generating and sending PDF via WhatsApp:-----', error);
                     });
-                    // const client = new SendMailClient({ url, token });
-                    // client
-                    // .sendMail({
-                    // from: {
-                    // address: 'noreply@fare.com.bd',
-                    // name: 'noreply - Fare.com.bd',
-                    // },
-                    // to: [
-                    // {
-                    // email_address: {
-                    // address: users?.email,
-                    // name: users?.name,
-                    // },
-                    // },
-                    // ],
-                    // subject: 'Booking Confirmation - Fare.com.bd',
-                    // @ts-ignore
-                    // htmlbody: paymentConfirmationEmailBody(users, bookingData),
-                    // })
-                    // .then((resp: any) => console.log(resp, 'success'))
-                    // .catch((error: any) => console.error(error));
-                    // @ts-ignore
-                    // const smsMessage = `Dear ${users?.name},
-                    // Thank you for your payment!
-                    // Invoice: ${orderId}
-                    // Total amount: ${bookingData.totalPrice} BDT
-                    // Status: PAID
-                    // -
-                    // Fare.com.bd
-                    // `;
-                    // try {
-                    // const smsPayload = {
-                    // sms: smsMessage,
-                    // @ts-ignore
-                    // number: users?.phone,
-                    // };
-                    // await sendSms(smsPayload);
-                    // } catch (error) {
-                    // @ts-ignore
-                    // console.error('Error:', error.message);
-                    // }
+                    // ----------------------------send pdf to author mail and whatsapp---------------------
+                    const authors = yield author_model_1.Author.find({ hotel_id: (_c = hotel[0]) === null || _c === void 0 ? void 0 : _c._id });
+                    // console.log('step 7=============================');
+                    // console.log(authors);
+                    const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
+                    const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
+                    // console.log(
+                    //   // 'step 8 ============ author email==========',
+                    //   authorEmail,
+                    // );
+                    // console.log(
+                    //   // 'step 9 ============ author phone==========',
+                    //   authorPhone,
+                    // );
+                    const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {
+                        // console.log('email promises ===', email);
+                        try {
+                            yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, paymentHtmlContent, email, subject, paymentSuccessMessageAuthor);
+                        }
+                        catch (err) {
+                            console.error('Error sending email to:', email, err);
+                        }
+                    }));
+                    yield Promise.allSettled(emailPromises); // Continue even if some emails fail
+                    // console.log('step 10 ========== author Emails sent===========');
+                    const whatsappPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
+                        // console.log('whatsapp promises============', phone);
+                        try {
+                            yield (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(paymentHtmlContent, bookingId, phone, paymentSuccessMessageAuthor);
+                        }
+                        catch (err) {
+                            console.error('Error sending WhatsApp message to:', phone, err);
+                        }
+                    }));
+                    yield Promise.allSettled(whatsappPromises); // Continue even if some messages fail
+                    // console.log(
+                    //   'step 11 ========== author WhatsApp messages sent===================',
+                    // );
+                    const smsPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
+                        const authorPayload = {
+                            sms: paymentSuccessMessageAuthor,
+                            number: phone,
+                        };
+                        try {
+                            yield (0, send_sms_1.sendSms)(authorPayload);
+                            // console.log(
+                            //   `step 12 ================== SMS sent successfully to ${phone}`,
+                            // );
+                        }
+                        catch (err) {
+                            console.error(`Error sending SMS to ${phone}:`, err);
+                        }
+                    }));
+                    yield Promise.allSettled(smsPromises); // Ensure all SMS are attempted even if some fail
+                    // console.log('All SMS operations completed=================');
+                    // //------------------------------author pdf send complete----------------------------------
                     yield session.commitTransaction();
                     yield session.endSession();
                 }

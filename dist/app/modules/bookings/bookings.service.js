@@ -132,6 +132,8 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             roomQuantity += room.totalRoom;
         });
         const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
+        const paybleAmount = Math.ceil(totalPrice / 2);
+        const dueAmount = totalPrice - paybleAmount;
         // const coupon = await Coupon.findOne({ code: couponCode }).session(session);
         // if (coupon) {
         //   if (coupon.limited > 0) {
@@ -164,6 +166,8 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             BookedRoomdata,
             services,
             totalPrice,
+            paybleAmount,
+            dueAmount,
             totalNumberOfGuest,
             totalNights,
             roomQuantity,
@@ -234,10 +238,11 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             node_schedule_1.default.scheduleJob(jobName, new Date(Date.now() + 30 * 60 * 1000), () => __awaiter(void 0, void 0, void 0, function* () {
                 var _b;
                 const booking = yield bookings_model_1.Booking.findById(bookingId);
-                console.log(booking);
+                // console.log(booking);
                 if (booking && booking.paymentStatus === 'unpaid') {
                     yield bookings_model_1.Booking.findOneAndUpdate({ _id: bookingId }, {
                         paymentStatus: 'canceled',
+                        bookingStatus: 'canceled',
                     }, { new: true });
                     //
                     for (const roomId of roomIds) {
@@ -339,6 +344,7 @@ Hello ${userName},
 A Booking Order has been placed. Kindly pay your due bill to confirm booking.
 Booking ID : ${booking_id}
 Total Amount : BDT ${totalPrice}
+You have to pay : BDT ${paybleAmount}
 Status : UNPAID
 Due Time : 30 Minutes left
 -
@@ -420,7 +426,7 @@ const cancelBookings = (bookingId) => __awaiter(void 0, void 0, void 0, function
     const roomIds = Array.isArray((_c = booking.BookedRoomdata) === null || _c === void 0 ? void 0 : _c.roomData)
         ? booking.BookedRoomdata.roomData.map((room) => room.roomId)
         : [];
-    console.log('room ids ====================== ', roomIds);
+    // console.log('room ids ====================== ', roomIds);
     const result = yield bookings_model_1.Booking.findOneAndUpdate({ bookingId }, { bookingStatus: 'canceled' }, { new: true });
     if ((result === null || result === void 0 ? void 0 : result.bookingStatus) === 'canceled') {
         const user = yield user_model_1.default.findById(result === null || result === void 0 ? void 0 : result.userId);
@@ -432,6 +438,8 @@ const cancelBookings = (bookingId) => __awaiter(void 0, void 0, void 0, function
         const userName = user === null || user === void 0 ? void 0 : user.name;
         const userNumber = (user === null || user === void 0 ? void 0 : user.phone) || booking.primaryContact.number;
         const totalPrice = result === null || result === void 0 ? void 0 : result.totalPrice;
+        const paybleAmount = result === null || result === void 0 ? void 0 : result.paybleAmount;
+        const dueAmount = result === null || result === void 0 ? void 0 : result.dueAmount;
         const quantity = result === null || result === void 0 ? void 0 : result.roomQuantity;
         const totalNights = result === null || result === void 0 ? void 0 : result.totalNights;
         const address = result === null || result === void 0 ? void 0 : result.address;
@@ -445,6 +453,8 @@ const cancelBookings = (bookingId) => __awaiter(void 0, void 0, void 0, function
             check_in_date,
             check_out_date,
             totalPrice,
+            paybleAmount,
+            dueAmount,
             // @ts-ignore
             hotelName: hotel[0].name,
             bookingId,
@@ -488,11 +498,11 @@ Fare.com.bd
             const checkOutDate = check_out_date;
             const startDate = parseDate(checkInDate);
             const endDate = parseDate(checkOutDate);
-            console.log('dates =============================== ', startDate);
-            console.log('dates =============================== ', endDate);
+            // console.log('dates =============================== ', startDate);
+            // console.log('dates =============================== ', endDate);
             room.availability.forEach((availabilityItem) => {
                 const availableDate = parseDate(availabilityItem.availableDate);
-                console.log(availableDate);
+                // console.log(availableDate);
                 if (availableDate >= startDate && availableDate <= endDate) {
                     availabilityItem.available = Math.max(0, availabilityItem.available + 1); // Ensure availability doesn't go below 0
                 }
@@ -557,6 +567,7 @@ Fare.com.bd
 //----------------------------------------------
 const myBookings = (id) => __awaiter(void 0, void 0, void 0, function* () {
     const bookings = yield bookings_model_1.Booking.find({ userId: id }).sort({ _id: -1 });
+    console.log(bookings);
     if (!bookings || bookings.length === 0) {
         throw new ApiError_1.default(404, "You've no bookings yet");
     }
@@ -573,7 +584,8 @@ const myBookings = (id) => __awaiter(void 0, void 0, void 0, function* () {
             throw new ApiError_1.default(500, `Hotel with ID ${hotelId} not found`);
         }
         const hotelName = hotel.name;
-        return Object.assign(Object.assign({}, booking.toObject()), { hotelName: hotelName });
+        const hotelSlag = hotel.slag;
+        return Object.assign(Object.assign({}, booking.toObject()), { hotelName: hotelName, hotelSlag: hotelSlag });
     })));
     return updatedBookings;
 });
@@ -708,7 +720,9 @@ const confirmedBooking = (id) => __awaiter(void 0, void 0, void 0, function* () 
         orderId: result.bookingId,
         // @ts-ignore
         userName: user.name,
-        dueAmount: result.totalPrice,
+        totalPrice: result.totalPrice,
+        paybleAmount: result.paybleAmount,
+        dueAmount: result.dueAmount,
         createdAt: result.createdAt,
     };
     console.log(bookingData);

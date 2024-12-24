@@ -9,7 +9,7 @@ const initPayment = async (payload: any) => {
     const data = {
       store_id: config?.ssl.storeId,
       store_passwd: config?.ssl.storePass,
-      total_amount: payload?.total_amount,
+      total_amount: payload?.payble_amount,
       currency: 'BDT',
       tran_id: payload?.tran_id,
 

@@ -23,7 +23,7 @@ const initPayment = (payload) => __awaiter(void 0, void 0, void 0, function* () 
         const data = {
             store_id: config_1.default === null || config_1.default === void 0 ? void 0 : config_1.default.ssl.storeId,
             store_passwd: config_1.default === null || config_1.default === void 0 ? void 0 : config_1.default.ssl.storePass,
-            total_amount: payload === null || payload === void 0 ? void 0 : payload.total_amount,
+            total_amount: payload === null || payload === void 0 ? void 0 : payload.payble_amount,
             currency: 'BDT',
             tran_id: payload === null || payload === void 0 ? void 0 : payload.tran_id,
             // success_url: `${config.base_url}/payment/ssl/success?transactionId=${payload?.tran_id}&booking_id=${payload.booking_id}`,

@@ -31,6 +31,7 @@ const getDate_1 = require("../../../shared/getDate");
 const final_Paid_booking_pdf_1 = require("../send-mail/final-Paid-booking-pdf");
 const send_sms_1 = require("../send-mail/send-sms");
 const generatePdfSendEmail_1 = require("../../../shared/generatePdfSendEmail");
+const author_model_1 = require("../author/author.model");
 const apiType = 'live';
 const getPayment = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -40,10 +41,10 @@ const getPayment = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
         if (!booking) {
             return res.status(404).send('Order Not Found');
         }
-        if (booking.totalPrice === 0) {
+        if (booking.paybleAmount === 0) {
             return res.send('There is no outstanding amount, so there is no need to make a payment');
         }
-        const amount = booking.totalPrice;
+        const amount = booking.paybleAmount;
         const callback = `${config_1.default.base_url}/payment/nagad/callback`;
         const cancelUrl = req.query.cancel_url ||
             `${headersReferer}/dashboard/booking/${orderId}?message=Cancel`;
@@ -74,7 +75,7 @@ const getPayment = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
     }
 });
 const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b;
+    var _a, _b, _c;
     const trxID = req.query.trxID || false;
     const session = yield mongoose_1.default.startSession();
     try {
@@ -116,10 +117,12 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
                 const userName = users === null || users === void 0 ? void 0 : users.name;
                 const userNumber = users === null || users === void 0 ? void 0 : users.phone;
                 const totalPrice = booking === null || booking === void 0 ? void 0 : booking.totalPrice;
+                const paybleAmount = booking === null || booking === void 0 ? void 0 : booking.paybleAmount;
+                const dueAmount = booking === null || booking === void 0 ? void 0 : booking.dueAmount;
                 const totalNights = booking === null || booking === void 0 ? void 0 : booking.totalNights;
                 const address = booking === null || booking === void 0 ? void 0 : booking.address;
                 const quantity = booking === null || booking === void 0 ? void 0 : booking.roomQuantity;
-                if (Number(paidAmount) !== booking.totalPrice) {
+                if (Number(paidAmount) !== booking.paybleAmount) {
                     return res.redirect(`${config_1.default.return_Url}/dashboard/booking/${orderId}?message=Please pay full amount to successfully confirm your payment`);
                 }
                 if (trxID) {
@@ -130,7 +133,7 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
                         booking_id: booking._id,
                         hotel_id: hotelId,
                         order_id: booking.orderId,
-                        amount: booking.totalPrice,
+                        amount: booking.paybleAmount,
                         transaction_id: trxID,
                         paymentID,
                         note: 'Payment for Room Booking',
@@ -156,6 +159,8 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
                         check_in_date: booking === null || booking === void 0 ? void 0 : booking.check_in_date,
                         check_out_date: booking === null || booking === void 0 ? void 0 : booking.check_out_date,
                         totalPrice,
+                        paybleAmount,
+                        dueAmount,
                         date,
                         // @ts-ignore
                         hotelName: hotel === null || hotel === void 0 ? void 0 : hotel.name,
@@ -172,8 +177,21 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
 Hello ${userName},
 Thank you for your payment! Your booking has been successfully confirmed.
 Booking ID : ${bookingId}
-Total Amount : BDT ${totalPrice}
+Total Amount: BDT ${totalPrice}
+Amount Paid: BDT ${paybleAmount} and Rest of the Amount BDT ${dueAmount} you have to pay physically in hotel. 
 Status: PAID
+If you have any further questions or need assistance, feel free to contact us.
+-
+Fare.com.bd
+`;
+                    const paymentSuccessMessageAuthor = `
+Hello Sir,
+An Order has been successfully confirmed.
+Booking ID: ${orderId}
+Total Amount: BDT ${totalPrice}
+Amount paid: BDT ${paybleAmount}
+Due Amount: BDT ${dueAmount}
+Status: CONFIRMED
 If you have any further questions or need assistance, feel free to contact us.
 -
 Fare.com.bd
@@ -193,53 +211,62 @@ Fare.com.bd
                         .catch(error => {
                         console.error('Error generating and sending PDF via WhatsApp:-----', error);
                     });
-                    //---------------------------------------------------------------
-                    // before send code for email and number message
-                    //---------------------------------------------------------------
-                    // client
-                    // .sendMail({
-                    // from: {
-                    // address: 'noreply@fare.com.bd',
-                    // name: 'noreply - Fare.com.bd',
-                    // },
-                    // to: [
-                    // {
-                    // email_address: {
-                    // address: users?.email,
-                    // name: users?.name,
-                    // },
-                    // },
-                    // ],
-                    // subject: 'Booking Confirmation - Fare.com.bd',
-                    // @ts-ignore
-                    // htmlbody: iitHostPaymentEmailBody(users, result),
-                    // })
-                    // .then((resp: any) => console.log(resp, 'success'))
-                    // .catch((error: any) => console.error(error));
-                    // @ts-ignore
-                    // const smsMessage = `Dear ${users?.name},
-                    // Thank you for your payment!
-                    // Invoice: ${orderId}
-                    // Total amount: ${booking.totalPrice} BDT
-                    // Status: PAID
-                    // -
-                    // Fare.com.bd
-                    // `;
-                    // try {
-                    // const smsPayload = {
-                    // sms: smsMessage,
-                    // @ts-ignore
-                    // number: users.phone,
-                    // };
-                    // await sendSms(smsPayload);
-                    // } catch (error) {
-                    // @ts-ignore
-                    // console.error('Error:', error.message);
-                    //
-                    // }
-                    //_____________________________________________________________
-                    // payment success pdf to send email , whatsapp , number end
-                    //--------------------------------------------------------------
+                    // ----------------------------send pdf to author mail and whatsapp---------------------
+                    const authors = yield author_model_1.Author.find({ hotel_id: (_c = hotel[0]) === null || _c === void 0 ? void 0 : _c._id });
+                    // console.log('step 7=============================');
+                    // console.log(authors);
+                    const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
+                    const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
+                    // console.log(
+                    //   // 'step 8 ============ author email==========',
+                    //   authorEmail,
+                    // );
+                    // console.log(
+                    //   // 'step 9 ============ author phone==========',
+                    //   authorPhone,
+                    // );
+                    const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {
+                        // console.log('email promises ===', email);
+                        try {
+                            yield (0, generatePdfSendEmail_1.generateSendPdfToEmail)(bookingId, paymentHtmlContent, email, subject, paymentSuccessMessageAuthor);
+                        }
+                        catch (err) {
+                            console.error('Error sending email to:', email, err);
+                        }
+                    }));
+                    yield Promise.allSettled(emailPromises); // Continue even if some emails fail
+                    // console.log('step 10 ========== author Emails sent===========');
+                    const whatsappPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
+                        // console.log('whatsapp promises============', phone);
+                        try {
+                            yield (0, generateSendPdfWhatsapp_1.generatePDFAndSendViaWhatsApp)(paymentHtmlContent, bookingId, phone, paymentSuccessMessageAuthor);
+                        }
+                        catch (err) {
+                            console.error('Error sending WhatsApp message to:', phone, err);
+                        }
+                    }));
+                    yield Promise.allSettled(whatsappPromises); // Continue even if some messages fail
+                    // console.log(
+                    //   'step 11 ========== author WhatsApp messages sent===================',
+                    // );
+                    const smsPromises = authorPhone.map((phone) => __awaiter(void 0, void 0, void 0, function* () {
+                        const authorPayload = {
+                            sms: paymentSuccessMessageAuthor,
+                            number: phone,
+                        };
+                        try {
+                            yield (0, send_sms_1.sendSms)(authorPayload);
+                            // console.log(
+                            //   `step 12 ================== SMS sent successfully to ${phone}`,
+                            // );
+                        }
+                        catch (err) {
+                            console.error(`Error sending SMS to ${phone}:`, err);
+                        }
+                    }));
+                    yield Promise.allSettled(smsPromises); // Ensure all SMS are attempted even if some fail
+                    // console.log('All SMS operations completed=================');
+                    // //------------------------------author pdf send complete---------------------------------- //--------------------------------------------------------------
                     yield session.commitTransaction();
                     yield session.endSession();
                     console.log(`${config_1.default.return_Url}/dashboard/booking/${orderId}?message=Your Payment Is successful`, 'redirect 01');

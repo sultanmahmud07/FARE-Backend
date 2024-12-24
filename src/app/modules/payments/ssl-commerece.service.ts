@@ -23,6 +23,7 @@ import { Hotel } from '../hotel/hotel.model';
 import { getFormattedDate } from '../../../shared/getDate';
 import { generatePDFAndSendViaWhatsApp } from '../../../shared/generateSendPdfWhatsapp';
 import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
+import { Author } from '../author/author.model';
 
 //! Payment initiate
 const initPayment = async (data: string) => {
@@ -41,6 +42,8 @@ const initPayment = async (data: string) => {
 
   const paymentSession = await sslService.initPayment({
     total_amount: bookingData.totalPrice,
+    payble_amount: bookingData.paybleAmount,
+    due_mount: bookingData.dueAmount,
     tran_id: tran_id,
     //@ts-ignore
     cus_name: user.name,
@@ -80,12 +83,14 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
     }
 
     const user = await User.findById(bookingData.userId);
-    const bookingPrice = Number(bookingData?.totalPrice);
+    const bookingPrice = Number(bookingData?.paybleAmount);
     const bookingId = bookingData?.bookingId;
     const userEmail = user?.email;
     const userName = user?.name;
     const userNumber = user?.phone;
     const totalPrice = bookingData?.totalPrice;
+    const paybleAmount = bookingData?.paybleAmount;
+    const dueAmount = bookingData?.dueAmount;
     const totalNights = bookingData?.totalNights;
     const address = bookingData?.address;
     const quantity = bookingData?.roomQuantity;
@@ -113,7 +118,7 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
             booking_id: bookingData._id,
             hotel_id: hotelId,
             order_id: data?.value_a,
-            amount: bookingData.totalPrice,
+            amount: bookingData.paybleAmount,
             transaction_id: data?.tran_id,
             paymentID: generatePaymentID(),
             note: 'Payment for Room Booking',
@@ -156,6 +161,8 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
             check_in_date: booking?.check_in_date,
             check_out_date: booking?.check_out_date,
             totalPrice,
+            paybleAmount,
+            dueAmount,
             date,
             // @ts-ignore
             hotelName: hotel?.name,
@@ -177,7 +184,20 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
 Hello ${userName},
 Thank you for your payment! Your booking has been successfully confirmed.
 Booking ID : ${bookingId}
-Total Amount : BDT ${totalPrice}
+Total Amount: BDT ${totalPrice}
+Amount Paid: BDT ${paybleAmount} and Rest of the Amount BDT ${dueAmount} you have to pay physically in hotel. 
+Status: CONFIRMED
+If you have any further questions or need assistance, feel free to contact us.
+-
+Fare.com.bd
+`;
+          const paymentSuccessMessageAuthor = `
+Hello Sir,
+An Order has been successfully confirmed.
+Booking ID: ${orderId}
+Total Amount: BDT ${totalPrice}
+Amount paid: BDT ${paybleAmount}
+Due Amount: BDT ${dueAmount}
 Status: CONFIRMED
 If you have any further questions or need assistance, feel free to contact us.
 -
@@ -222,52 +242,75 @@ Fare.com.bd
               );
             });
 
-          // const client = new SendMailClient({ url, token });
+          // ----------------------------send pdf to author mail and whatsapp---------------------
+          const authors = await Author.find({ hotel_id: hotel[0]?._id });
+          // console.log('step 7=============================');
+          // console.log(authors);
+          const authorEmail = authors?.map(author => author.email);
+          const authorPhone = authors?.map(author => author.phone);
+          // console.log(
+          //   // 'step 8 ============ author email==========',
+          //   authorEmail,
+          // );
+          // console.log(
+          //   // 'step 9 ============ author phone==========',
+          //   authorPhone,
+          // );
+          const emailPromises = authorEmail.map(async email => {
+            // console.log('email promises ===', email);
+            try {
+              await generateSendPdfToEmail(
+                bookingId,
+                paymentHtmlContent,
+                email,
+                subject,
+                paymentSuccessMessageAuthor,
+              );
+            } catch (err) {
+              console.error('Error sending email to:', email, err);
+            }
+          });
+          await Promise.allSettled(emailPromises); // Continue even if some emails fail
+          // console.log('step 10 ========== author Emails sent===========');
 
-          // client
-          // .sendMail({
-          // from: {
-          // address: 'noreply@fare.com.bd',
-          // name: 'noreply - Fare.com.bd',
-          // },
-          // to: [
-          // {
-          // email_address: {
-          // address: users?.email,
-          // name: users?.name,
-          // },
-          // },
-          // ],
-          // subject: 'Booking Confirmation - Fare.com.bd',
-          // @ts-ignore
-          // htmlbody: paymentConfirmationEmailBody(users, bookingData),
-          // })
+          const whatsappPromises = authorPhone.map(async phone => {
+            // console.log('whatsapp promises============', phone);
+            try {
+              await generatePDFAndSendViaWhatsApp(
+                paymentHtmlContent,
+                bookingId,
+                phone,
+                paymentSuccessMessageAuthor,
+              );
+            } catch (err) {
+              console.error('Error sending WhatsApp message to:', phone, err);
+            }
+          });
+          await Promise.allSettled(whatsappPromises); // Continue even if some messages fail
+          // console.log(
+          //   'step 11 ========== author WhatsApp messages sent===================',
+          // );
 
-          // .then((resp: any) => console.log(resp, 'success'))
-          // .catch((error: any) => console.error(error));
-          // @ts-ignore
-          // const smsMessage = `Dear ${users?.name},
-          // Thank you for your payment!
-          // Invoice: ${orderId}
-          // Total amount: ${bookingData.totalPrice} BDT
-          // Status: PAID
-          // -
-          // Fare.com.bd
-          // `;
+          const smsPromises = authorPhone.map(async phone => {
+            const authorPayload = {
+              sms: paymentSuccessMessageAuthor,
+              number: phone,
+            };
 
-          // try {
-          // const smsPayload = {
-          // sms: smsMessage,
-          // @ts-ignore
-          // number: users?.phone,
-          // };
+            try {
+              await sendSms(authorPayload);
+              // console.log(
+              //   `step 12 ================== SMS sent successfully to ${phone}`,
+              // );
+            } catch (err) {
+              console.error(`Error sending SMS to ${phone}:`, err);
+            }
+          });
 
-          // await sendSms(smsPayload);
-          // } catch (error) {
-          // @ts-ignore
-          // console.error('Error:', error.message);
+          await Promise.allSettled(smsPromises); // Ensure all SMS are attempted even if some fail
+          // console.log('All SMS operations completed=================');
 
-          // }
+          // //------------------------------author pdf send complete----------------------------------
 
           await session.commitTransaction();
           await session.endSession();
