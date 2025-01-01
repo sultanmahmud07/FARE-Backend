@@ -143,6 +143,7 @@ const paymentCallback = async (req: Request, res: Response) => {
         const userName = users?.name;
         const userNumber = users?.phone || booking.primaryContact?.number;
         const totalPrice = booking?.totalPrice;
+        const totalBasePrice = booking?.totalBasePrice;
         const paybleAmount = booking?.paybleAmount;
         const dueAmount = booking?.dueAmount;
         const quantity = booking?.roomQuantity;
@@ -217,6 +218,7 @@ const paymentCallback = async (req: Request, res: Response) => {
           const paymentHtmlContent = bookingPaidPDF(
             paidBookingInfo,
             bookingDetails,
+            totalBasePrice,
           );
           // console.log('step 4=============================');
           const paymentSuccessMessage = `

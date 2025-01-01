@@ -121,6 +121,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
         }).session(session);
         const totalServicePrice = serviceDetails.reduce((acc, service) => acc + Number(service.price), 0);
         let totalRoomPrice = 0;
+        let totalRoomBaseRate = 0;
         let totalNights = 0;
         let roomQuantity = 0;
         roomData.forEach(room => {
@@ -130,8 +131,10 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             totalNights += room.totalDays;
             //@ts-ignore
             roomQuantity += room.totalRoom;
+            totalRoomBaseRate += room.roomPrice;
         });
         const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
+        const totalBasePrice = totalRoomBaseRate + totalServicePrice * totalNights;
         const paybleAmount = Math.ceil(totalPrice / 2);
         const dueAmount = totalPrice - paybleAmount;
         // const coupon = await Coupon.findOne({ code: couponCode }).session(session);
@@ -166,6 +169,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             BookedRoomdata,
             services,
             totalPrice,
+            totalBasePrice,
             paybleAmount,
             dueAmount,
             totalNumberOfGuest,
@@ -177,6 +181,8 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
         const checkOutDate = check_out_date;
         // console.log('dates -----------------', check_in_date);
         const result = yield bookings_model_1.Booking.create([bookingData]);
+        console.log('bookingData===================================================', bookingData);
+        console.log('result===================================================', result);
         // console.log(result);
         // const bookingRoomIds = result[0]?.bookingInfo?.rooms.map(
         //   (room: { roomId: any }) => room.roomId,

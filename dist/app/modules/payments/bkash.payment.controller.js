@@ -109,6 +109,7 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
             if (transactionStatus == 'Completed' && trxID && apiType == 'live') {
                 const booking = yield bookings_model_1.Booking.findOne({ bookingId: orderId }).session(session);
                 const bookingDetails = (_a = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _a === void 0 ? void 0 : _a.roomData;
+                // const bookingServices = booking?.BookedRoomdata?.roomData;
                 if (!booking) {
                     throw new ApiError_1.default(404, 'Booking not found');
                 }
@@ -118,6 +119,7 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
                 const userName = users === null || users === void 0 ? void 0 : users.name;
                 const userNumber = (users === null || users === void 0 ? void 0 : users.phone) || ((_b = booking.primaryContact) === null || _b === void 0 ? void 0 : _b.number);
                 const totalPrice = booking === null || booking === void 0 ? void 0 : booking.totalPrice;
+                const totalBasePrice = booking === null || booking === void 0 ? void 0 : booking.totalBasePrice;
                 const paybleAmount = booking === null || booking === void 0 ? void 0 : booking.paybleAmount;
                 const dueAmount = booking === null || booking === void 0 ? void 0 : booking.dueAmount;
                 const quantity = booking === null || booking === void 0 ? void 0 : booking.roomQuantity;
@@ -173,7 +175,7 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
                         payment_method: 'Bkash',
                         transaction_id: trxID,
                     };
-                    const paymentHtmlContent = (0, final_Paid_booking_pdf_1.bookingPaidPDF)(paidBookingInfo, bookingDetails);
+                    const paymentHtmlContent = (0, final_Paid_booking_pdf_1.bookingPaidPDF)(paidBookingInfo, bookingDetails, totalBasePrice);
                     // console.log('step 4=============================');
                     const paymentSuccessMessage = `
 Hello ${userName},

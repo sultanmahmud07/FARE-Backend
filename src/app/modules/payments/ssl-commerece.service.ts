@@ -157,7 +157,6 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
               check_in_date: booking?.check_in_date,
               check_out_date: booking?.check_out_date,
               totalPrice,
-              totalBasePrice,
               paybleAmount,
               dueAmount,
               date,
@@ -175,6 +174,7 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
             const paymentHtmlContent = bookingPaidPDF(
               PaidBookingInfo,
               bookingDetails,
+              totalBasePrice,
             );
 
             const paymentSuccessMessage = `

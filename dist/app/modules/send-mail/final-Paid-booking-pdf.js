@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.bookingPaidPDF = void 0;
-const bookingPaidPDF = (paidBookingInfo, bookingDetails) => {
+const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
     var _a;
     return `
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
@@ -408,7 +408,7 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails) => {
                 
                 <p class="item-bg">  BDT ${
     // info.roomPrice * info.totalDays * info.totalRoom
-    info.totalPerRoomPrice}</p>
+    totalBasePrice}</p>
               </td>
             </tr>
             `)

@@ -117,6 +117,7 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
                 const userName = users === null || users === void 0 ? void 0 : users.name;
                 const userNumber = users === null || users === void 0 ? void 0 : users.phone;
                 const totalPrice = booking === null || booking === void 0 ? void 0 : booking.totalPrice;
+                const totalBasePrice = booking === null || booking === void 0 ? void 0 : booking.totalBasePrice;
                 const paybleAmount = booking === null || booking === void 0 ? void 0 : booking.paybleAmount;
                 const dueAmount = booking === null || booking === void 0 ? void 0 : booking.dueAmount;
                 const totalNights = booking === null || booking === void 0 ? void 0 : booking.totalNights;
@@ -172,7 +173,7 @@ const paymentCallback = (req, res) => __awaiter(void 0, void 0, void 0, function
                         payment_method: 'Nagad',
                         transaction_id: trxID,
                     };
-                    const paymentHtmlContent = (0, final_Paid_booking_pdf_1.bookingPaidPDF)(PaidBookingInfo, bookingDetails);
+                    const paymentHtmlContent = (0, final_Paid_booking_pdf_1.bookingPaidPDF)(PaidBookingInfo, bookingDetails, totalBasePrice);
                     const paymentSuccessMessage = `
 Hello ${userName},
 Thank you for your payment! Your booking has been successfully confirmed.

@@ -271,7 +271,7 @@ const deleteSingleImage = (0, catchasync_1.default)((req, res) => __awaiter(void
 }));
 //!
 const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    console.log(req.query);
+    // console.log(req.query);
     try {
         const { hotel_id, adult, child, check_in_date, check_out_date } = req.query;
         if (!hotel_id || !adult || !child || !check_in_date || !check_out_date) {
@@ -322,6 +322,9 @@ const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0,
         //   // Filter rooms by availability
         const availableRooms = rooms
             .map(room => {
+            if (room.adult < adultCount || room.child < childCount) {
+                return null; // Room doesn't satisfy the capacity requirement
+            }
             const matchingAvailability = room.availability.find((availability) => {
                 return (availability.availableDate === checkInDate &&
                     availability.available > 0);

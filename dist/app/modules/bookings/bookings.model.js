@@ -194,6 +194,9 @@ const bookingSchema = new mongoose_1.Schema({
     totalPrice: {
         type: Number,
     },
+    totalBasePrice: {
+        type: Number,
+    },
     paybleAmount: {
         type: Number,
     },
