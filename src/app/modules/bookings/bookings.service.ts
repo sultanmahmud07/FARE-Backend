@@ -155,6 +155,7 @@ const bookings = async (payload: any) => {
     );
 
     let totalRoomPrice = 0;
+    let totalRoomBaseRate = 0;
     let totalNights = 0;
     let roomQuantity = 0;
 
@@ -165,9 +166,11 @@ const bookings = async (payload: any) => {
       totalNights += room.totalDays;
       //@ts-ignore
       roomQuantity += room.totalRoom;
+      totalRoomBaseRate += room.roomPrice;
     });
 
     const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
+    const totalBasePrice = totalRoomBaseRate + totalServicePrice * totalNights;
     const paybleAmount = Math.ceil(totalPrice / 2);
     const dueAmount = totalPrice - paybleAmount;
 
@@ -206,6 +209,7 @@ const bookings = async (payload: any) => {
       BookedRoomdata,
       services,
       totalPrice,
+      totalBasePrice,
       paybleAmount,
       dueAmount,
       totalNumberOfGuest,
@@ -220,6 +224,15 @@ const bookings = async (payload: any) => {
     // console.log('dates -----------------', check_in_date);
 
     const result = await Booking.create([bookingData]);
+    console.log(
+      'bookingData===================================================',
+      bookingData,
+    );
+    console.log(
+      'result===================================================',
+      result,
+    );
+
     // console.log(result);
 
     // const bookingRoomIds = result[0]?.bookingInfo?.rooms.map(

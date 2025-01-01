@@ -1,7 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 
-export const bookingPaidPDF = (paidBookingInfo: any, bookingDetails: any) => `
+export const bookingPaidPDF = (
+  paidBookingInfo: any,
+  bookingDetails: any,
+  totalBasePrice: any,
+) => `
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html lang="en">
   <head>
@@ -406,7 +410,7 @@ export const bookingPaidPDF = (paidBookingInfo: any, bookingDetails: any) => `
                 
                 <p class="item-bg">  BDT ${
                   // info.roomPrice * info.totalDays * info.totalRoom
-                  info.totalPerRoomPrice
+                  totalBasePrice
                 }</p>
               </td>
             </tr>

@@ -131,6 +131,7 @@ const paymentCallback = async (req: Request, res: Response) => {
           session,
         );
         const bookingDetails = booking?.BookedRoomdata?.roomData;
+        // const bookingServices = booking?.BookedRoomdata?.roomData;
 
         if (!booking) {
           throw new ApiError(404, 'Booking not found');

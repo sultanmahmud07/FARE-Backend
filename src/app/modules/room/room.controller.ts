@@ -289,7 +289,7 @@ const deleteSingleImage = catchAsync(async (req: Request, res: Response) => {
 });
 //!
 const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
-  console.log(req.query);
+  // console.log(req.query);
   try {
     const { hotel_id, adult, child, check_in_date, check_out_date } = req.query;
 
@@ -347,6 +347,9 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
     //   // Filter rooms by availability
     const availableRooms = rooms
       .map(room => {
+        if (room.adult < adultCount || room.child < childCount) {
+          return null; // Room doesn't satisfy the capacity requirement
+        }
         const matchingAvailability = room.availability.find(
           (availability: any) => {
             return (
