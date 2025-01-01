@@ -24,7 +24,7 @@ export const bookingPaidPDF = (
           padding:8mm 8mm; 
           box-sizing: border-box;
           font-family: Arial, sans-serif;
-          font-size: 12px;
+          font-size: 11px;
           background:white;
         }
         ul,
@@ -124,13 +124,13 @@ export const bookingPaidPDF = (
         .res-value {
           padding-left: 50px;
           line-height: 2;
-          font-size: 13px;
+          font-size: 11px;
         }
 
         .res-property {
           line-height: 2;
           color: gray;
-          font-size: 13px;
+          font-size: 11px;
         }
 
         .check_left {
@@ -191,9 +191,11 @@ export const bookingPaidPDF = (
         }
 
         .total-balance {
-          background-color: #f2f2f2;
-          padding: 5px 10px;
-        }
+        background-color: #f2f2f2;
+        padding: 5px 10px;
+        text-align: center;
+        color: red;
+      }
 
         .balance-table {
           margin-left: auto;
@@ -341,7 +343,6 @@ export const bookingPaidPDF = (
                     <li>Booking ID:</li>
                     <li>Booking Date:</li>
                     <li>Hotel Name:</li>
-
                     <li>Number of Guests:</li>
                     <li>Booked By:</li>
                   </ul>
@@ -410,7 +411,9 @@ export const bookingPaidPDF = (
                 
                 <p class="item-bg">  BDT ${
                   // info.roomPrice * info.totalDays * info.totalRoom
-                  totalBasePrice
+                  totalBasePrice > info.totalPerRoomPrice
+                    ? totalBasePrice
+                    : info.totalPerRoomPrice
                 }</p>
               </td>
             </tr>
@@ -432,9 +435,9 @@ export const bookingPaidPDF = (
               <td>
                 <p class="amount">BDT ${paidBookingInfo?.totalPrice}</p>
                 <p class="amount">BDT  ${
-                  paidBookingInfo?.discountAmount
-                    ? paidBookingInfo?.discountAmount
-                    : '0'
+                  totalBasePrice > paidBookingInfo?.totalPrice
+                    ? totalBasePrice - paidBookingInfo?.totalPrice
+                    : 0
                 }</p>
                 <p class="amount">BDT ${paidBookingInfo?.paybleAmount}</p>
                 <p class="amount">BDT ${paidBookingInfo?.dueAmount}</p>
@@ -489,7 +492,8 @@ export const bookingPaidPDF = (
                   <h4>Due :</h4>
                 </td>
                 <td>
-                  <h4 class="amount">BDT ${paidBookingInfo?.dueAmount}</h4>
+                  <h4 class="amount">Rest of the amount BDT ${paidBookingInfo?.dueAmount} you have to pay physically in
+                    hotel check in time.</h4>
                 </td>
               </tr>
             </table>
