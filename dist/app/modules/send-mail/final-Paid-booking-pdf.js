@@ -24,7 +24,7 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
           padding:8mm 8mm; 
           box-sizing: border-box;
           font-family: Arial, sans-serif;
-          font-size: 12px;
+          font-size: 11px;
           background:white;
         }
         ul,
@@ -124,13 +124,13 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
         .res-value {
           padding-left: 50px;
           line-height: 2;
-          font-size: 13px;
+          font-size: 11px;
         }
 
         .res-property {
           line-height: 2;
           color: gray;
-          font-size: 13px;
+          font-size: 11px;
         }
 
         .check_left {
@@ -191,9 +191,11 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
         }
 
         .total-balance {
-          background-color: #f2f2f2;
-          padding: 5px 10px;
-        }
+        background-color: #f2f2f2;
+        padding: 5px 10px;
+        text-align: center;
+        color: red;
+      }
 
         .balance-table {
           margin-left: auto;
@@ -310,7 +312,7 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
               </p>
               <p class="check">
                 <span class="name">Check-out: </span>
-                <span class="date">${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.check_in_date}</span>
+                <span class="date">${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.check_out_date}</span>
               </p>
             </td>
             <td class="check_right">
@@ -323,7 +325,7 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
                     </td>
                     <td class="i_right">
                       <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.bookingId}</p>
-                      <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.check_in_date}</p>
+                      <p>${new Date().toLocaleDateString()}</p>
                     </td>
                   </tr>
                 </table>
@@ -341,14 +343,13 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
                     <li>Booking ID:</li>
                     <li>Booking Date:</li>
                     <li>Hotel Name:</li>
-
                     <li>Number of Guests:</li>
                     <li>Booked By:</li>
                   </ul>
                 </td>
                 <td class="res-value">
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.bookingId}</p>
-                  <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.check_out_date}</p>
+                  <p>${new Date().toLocaleDateString()}</p>
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.hotelName}</p>
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.number_of_guests}</p>
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.userName}</p>
@@ -408,7 +409,9 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
                 
                 <p class="item-bg">  BDT ${
     // info.roomPrice * info.totalDays * info.totalRoom
-    totalBasePrice}</p>
+    info.roomPrice * info.totaldays > info.totalPerRoomPrice
+        ? info.roomPrice * info.totaldays
+        : info.totalPerRoomPrice}</p>
               </td>
             </tr>
             `)
@@ -425,9 +428,9 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
               </td>
               <td>
                 <p class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.totalPrice}</p>
-                <p class="amount">BDT  ${(paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.discountAmount)
-        ? paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.discountAmount
-        : '0'}</p>
+                <p class="amount">BDT  ${totalBasePrice > (paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.totalPrice)
+        ? totalBasePrice - (paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.totalPrice)
+        : 0}</p>
                 <p class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.paybleAmount}</p>
                 <p class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.dueAmount}</p>
               </td>
@@ -481,7 +484,8 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
                   <h4>Due :</h4>
                 </td>
                 <td>
-                  <h4 class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.dueAmount}</h4>
+                  <h4 class="amount">Rest of the amount BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.dueAmount} you have to pay physically in
+                    hotel check in time.</h4>
                 </td>
               </tr>
             </table>

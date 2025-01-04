@@ -84,6 +84,8 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
         const user = yield user_model_1.default.findById(bookingData.userId);
         const bookingPrice = Number(bookingData === null || bookingData === void 0 ? void 0 : bookingData.paybleAmount);
         const bookingId = bookingData === null || bookingData === void 0 ? void 0 : bookingData.bookingId;
+        const hotelId = (_a = bookingData === null || bookingData === void 0 ? void 0 : bookingData.BookedRoomdata) === null || _a === void 0 ? void 0 : _a.hotelId;
+        const hotelName = yield hotel_model_1.Hotel.findOne({ hotelId: hotelId }).select('name');
         const userEmail = user === null || user === void 0 ? void 0 : user.email;
         const userName = user === null || user === void 0 ? void 0 : user.name;
         const userNumber = user === null || user === void 0 ? void 0 : user.phone;
@@ -101,7 +103,7 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
             const session = yield mongoose_1.default.startSession();
             try {
                 session.startTransaction();
-                const hotelId = (_a = bookingData === null || bookingData === void 0 ? void 0 : bookingData.BookedRoomdata) === null || _a === void 0 ? void 0 : _a.hotelId;
+                // const hotelId = bookingData?.BookedRoomdata?.hotelId;
                 // BookedRoomdata: { hotelId: '9879'
                 // console.log(hotelId, 'hotelId');
                 if (bookingData) {
@@ -146,7 +148,7 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
                             dueAmount,
                             date,
                             // @ts-ignore
-                            hotelName: hotel === null || hotel === void 0 ? void 0 : hotel.name,
+                            hotelName: hotelName === null || hotelName === void 0 ? void 0 : hotelName.name,
                             bookingId,
                             number_of_guests: booking === null || booking === void 0 ? void 0 : booking.totalNumberOfGuest,
                             address,

@@ -47,11 +47,12 @@ const config_1 = __importDefault(require("../../../config"));
 const final_unpaid_booking_pdf_1 = require("../send-mail/final-unpaid-booking-pdf");
 const final_cancel_booking_pdf_1 = require("../send-mail/final-cancel-booking-pdf");
 const send_sms_1 = require("../send-mail/send-sms");
+// import { log } from 'console';
 //----------------------------------------------
 // add booking
 //----------------------------------------------
 const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a;
+    var _a, _b, _c;
     const { status, request, bookingInfo, userId, primaryContact, couponCode, check_out_date, check_in_date, discountAmount, services, address, } = payload;
     const bookingId = (0, generateId_1.generateFormattedId)();
     const hotelId = bookingInfo.hotelId;
@@ -68,6 +69,10 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     }));
     // Frontend room data
     const frontendRoomData = bookingInfo === null || bookingInfo === void 0 ? void 0 : bookingInfo.rooms;
+    // console.log(
+    //   'room info =======================================',
+    //   frontendRoomData,
+    // );
     const roomData = backendRoomData.map(backendRoom => {
         const frontendRoom = frontendRoomData.find(
         // @ts-ignore
@@ -181,8 +186,22 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
         const checkOutDate = check_out_date;
         // console.log('dates -----------------', check_in_date);
         const result = yield bookings_model_1.Booking.create([bookingData]);
-        console.log('bookingData===================================================', bookingData);
-        console.log('result===================================================', result);
+        // console.log(
+        //   'bookingData===================================================',
+        //   bookingData,
+        // );
+        // console.log(
+        //   'result===================================================',
+        //   result,
+        // );
+        // console.log(
+        //   'hello world============================================',
+        //   result,
+        // );
+        const hotel = (_b = (_a = result[0]) === null || _a === void 0 ? void 0 : _a.BookedRoomdata) === null || _b === void 0 ? void 0 : _b.hotelId;
+        const hotelName = yield hotel_model_1.Hotel.findOne({ hotelId: hotel }).select('name');
+        console.log('hotelId================================', hotel);
+        console.log('hotelName================================', hotelName === null || hotelName === void 0 ? void 0 : hotelName.name);
         // console.log(result);
         // const bookingRoomIds = result[0]?.bookingInfo?.rooms.map(
         //   (room: { roomId: any }) => room.roomId,
@@ -225,7 +244,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             totalPrice,
             bookingInfo,
             // @ts-ignore
-            hotelName: hotel[0].name,
+            hotelName: hotelName === null || hotelName === void 0 ? void 0 : hotelName.name,
             bookingId,
             number_of_guests: totalNumberOfGuest,
             quantity,
@@ -242,7 +261,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             const bookingId = result[0]._id.toString();
             const jobName = generateUniqueJobName(bookingId);
             node_schedule_1.default.scheduleJob(jobName, new Date(Date.now() + 30 * 60 * 1000), () => __awaiter(void 0, void 0, void 0, function* () {
-                var _b;
+                var _d;
                 const booking = yield bookings_model_1.Booking.findById(bookingId);
                 // console.log(booking);
                 if (booking && booking.paymentStatus === 'unpaid') {
@@ -270,7 +289,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
                     yield session.commitTransaction();
                     // console.log('hellooooooooo====== room saved');
                     //----------------------  booking cancelling messsage --------------------------------------
-                    const booking_id = (_b = result[0]) === null || _b === void 0 ? void 0 : _b.bookingId;
+                    const booking_id = (_d = result[0]) === null || _d === void 0 ? void 0 : _d.bookingId;
                     const calcelHtmlContent = (0, final_cancel_booking_pdf_1.cancelBookingPDF)(UnPaidBookingInfo, bookingDetails);
                     const bookingCanceledsubject = `Cancel Booking - Fare.com.bd`;
                     const bookingCenceledmessage = `
@@ -343,7 +362,7 @@ Fare.com.bd
                 }
             }));
             // ------------------unpaid Booking pdf message send -----------------------------------
-            const booking_id = (_a = result[0]) === null || _a === void 0 ? void 0 : _a.bookingId;
+            const booking_id = (_c = result[0]) === null || _c === void 0 ? void 0 : _c.bookingId;
             // console.log('hellooooooooo====== room saved', result);
             const unPaidMessage = `
 Hello ${userName},
@@ -424,20 +443,20 @@ Fare.com.bd
 // cancel booking
 // -----------------------------------------
 const cancelBookings = (bookingId) => __awaiter(void 0, void 0, void 0, function* () {
-    var _c, _d, _e;
+    var _e, _f, _g;
     const booking = yield bookings_model_1.Booking.findOne({ bookingId });
     if (!booking) {
         throw new ApiError_1.default(http_status_1.default.NOT_FOUND, 'Booking not found');
     }
-    const roomIds = Array.isArray((_c = booking.BookedRoomdata) === null || _c === void 0 ? void 0 : _c.roomData)
+    const roomIds = Array.isArray((_e = booking.BookedRoomdata) === null || _e === void 0 ? void 0 : _e.roomData)
         ? booking.BookedRoomdata.roomData.map((room) => room.roomId)
         : [];
     // console.log('room ids ====================== ', roomIds);
     const result = yield bookings_model_1.Booking.findOneAndUpdate({ bookingId }, { bookingStatus: 'canceled' }, { new: true });
     if ((result === null || result === void 0 ? void 0 : result.bookingStatus) === 'canceled') {
         const user = yield user_model_1.default.findById(result === null || result === void 0 ? void 0 : result.userId);
-        const bookingDetails = (_d = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _d === void 0 ? void 0 : _d.roomData;
-        const hotelId = (_e = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _e === void 0 ? void 0 : _e.hotelId;
+        const bookingDetails = (_f = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _f === void 0 ? void 0 : _f.roomData;
+        const hotelId = (_g = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _g === void 0 ? void 0 : _g.hotelId;
         const hotel = yield hotel_model_1.Hotel.find({ hotelId });
         const bookingId = result === null || result === void 0 ? void 0 : result.bookingId;
         const userEmail = user === null || user === void 0 ? void 0 : user.email;
@@ -578,8 +597,8 @@ const myBookings = (id) => __awaiter(void 0, void 0, void 0, function* () {
         throw new ApiError_1.default(404, "You've no bookings yet");
     }
     const updatedBookings = yield Promise.all(bookings.map((booking) => __awaiter(void 0, void 0, void 0, function* () {
-        var _f;
-        const hotelId = (_f = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _f === void 0 ? void 0 : _f.hotelId;
+        var _h;
+        const hotelId = (_h = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _h === void 0 ? void 0 : _h.hotelId;
         // console.log('hello world ===========================', hotelId);
         // console.log(typeof hotelId);
         if (!hotelId) {
@@ -599,13 +618,13 @@ const myBookings = (id) => __awaiter(void 0, void 0, void 0, function* () {
 //booking details
 //-------------------------------------------------------
 const myBookingDetails = (id) => __awaiter(void 0, void 0, void 0, function* () {
-    var _g, _h, _j, _k;
+    var _j, _k, _l, _m;
     const result = yield bookings_model_1.Booking.findOne({ bookingId: id });
     // .populate('hotel')
     // .populate('rooms.room');
-    const hotelId = (_g = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _g === void 0 ? void 0 : _g.hotelId;
+    const hotelId = (_j = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _j === void 0 ? void 0 : _j.hotelId;
     const hotel = yield hotel_model_1.Hotel.find({ hotelId });
-    const hotelName = (_h = hotel[0]) === null || _h === void 0 ? void 0 : _h.name;
+    const hotelName = (_k = hotel[0]) === null || _k === void 0 ? void 0 : _k.name;
     if (!result) {
         throw new ApiError_1.default(404, "You've no booking yet");
     }
@@ -617,7 +636,7 @@ const myBookingDetails = (id) => __awaiter(void 0, void 0, void 0, function* () 
         check_in: result.check_in_date,
         check_out: result.check_out_date,
         //@ts-ignore
-        bookingInfo: (_k = (_j = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _j === void 0 ? void 0 : _j.roomData) === null || _k === void 0 ? void 0 : _k.map(bookingData => ({
+        bookingInfo: (_m = (_l = result === null || result === void 0 ? void 0 : result.BookedRoomdata) === null || _l === void 0 ? void 0 : _l.roomData) === null || _m === void 0 ? void 0 : _m.map(bookingData => ({
             adult: bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalAdult,
             child: bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalChild,
             room: bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalRoom,
@@ -676,11 +695,11 @@ const bookingsByPartner = (hotel_id, token) => __awaiter(void 0, void 0, void 0,
     return booking;
 });
 const partnerBookingDetails = (bookingId, token) => __awaiter(void 0, void 0, void 0, function* () {
-    var _l;
+    var _o;
     const { hotelId } = jwtHelpers_1.jwtHelpers.verifyToken(token, config_1.default.jwt.secret);
     const query = { 'BookedRoomdata.hotelId': hotelId, bookingId };
     const bookings = yield bookings_model_1.Booking.find(query).sort({ _id: -1 });
-    const userId = (_l = bookings[0]) === null || _l === void 0 ? void 0 : _l.userId;
+    const userId = (_o = bookings[0]) === null || _o === void 0 ? void 0 : _o.userId;
     const user = yield user_model_1.default.find({ _id: userId });
     if (bookings.length > 0 && user.length > 0) {
         const data = {

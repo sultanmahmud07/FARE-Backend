@@ -22,7 +22,7 @@ import {
   ExtraServiceController,
 } from './user.imports';
 
-import { profileUpload } from '../../../utils/multer';
+// import { profileUpload } from '../../../utils/multer';
 
 const router = express.Router();
 
@@ -103,7 +103,7 @@ router.patch(
   '/:id',
   // auth(),
   // validateRequest(UserValidation.updateUserZodSchema),
-  profileUpload.array('images', 1),
+  // profileUpload.array('images', 1),
   UserController.updateUser,
 );
 

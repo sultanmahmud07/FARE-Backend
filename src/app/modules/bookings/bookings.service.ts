@@ -31,6 +31,7 @@ import { bookingPaidPDF } from '../send-mail/final-Paid-booking-pdf';
 import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
 import { Author } from '../author/author.model';
 import { sendSms } from '../send-mail/send-sms';
+// import { log } from 'console';
 
 //----------------------------------------------
 // add booking
@@ -75,6 +76,10 @@ const bookings = async (payload: any) => {
   // Frontend room data
 
   const frontendRoomData = bookingInfo?.rooms;
+  // console.log(
+  //   'room info =======================================',
+  //   frontendRoomData,
+  // );
 
   const roomData = backendRoomData.map(backendRoom => {
     const frontendRoom = frontendRoomData.find(
@@ -224,14 +229,24 @@ const bookings = async (payload: any) => {
     // console.log('dates -----------------', check_in_date);
 
     const result = await Booking.create([bookingData]);
-    console.log(
-      'bookingData===================================================',
-      bookingData,
-    );
-    console.log(
-      'result===================================================',
-      result,
-    );
+    // console.log(
+    //   'bookingData===================================================',
+    //   bookingData,
+    // );
+    // console.log(
+    //   'result===================================================',
+    //   result,
+    // );
+    // console.log(
+    //   'hello world============================================',
+    //   result,
+    // );
+
+    const hotel = result[0]?.BookedRoomdata?.hotelId;
+    const hotelName = await Hotel.findOne({ hotelId: hotel }).select('name');
+
+    console.log('hotelId================================', hotel);
+    console.log('hotelName================================', hotelName?.name);
 
     // console.log(result);
 
@@ -292,7 +307,7 @@ const bookings = async (payload: any) => {
       totalPrice,
       bookingInfo,
       // @ts-ignore
-      hotelName: hotel[0].name,
+      hotelName: hotelName?.name,
       bookingId,
       number_of_guests: totalNumberOfGuest,
       quantity,

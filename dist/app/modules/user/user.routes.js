@@ -7,7 +7,7 @@ exports.UserRoutes = void 0;
 const express_1 = __importDefault(require("express"));
 const auth_1 = __importDefault(require("../../middlewares/auth"));
 const user_imports_1 = require("./user.imports");
-const multer_1 = require("../../../utils/multer");
+// import { profileUpload } from '../../../utils/multer';
 const router = express_1.default.Router();
 router.post('/register', (0, user_imports_1.validateRequest)(user_imports_1.UserValidation.create), user_imports_1.UserController.createUser);
 router.post('/verify-user', user_imports_1.UserController.verifyUser);
@@ -59,7 +59,8 @@ router.delete('/:id', (0, auth_1.default)(), user_imports_1.UserController.delet
 router.patch('/:id', 
 // auth(),
 // validateRequest(UserValidation.updateUserZodSchema),
-multer_1.profileUpload.array('images', 1), user_imports_1.UserController.updateUser);
+// profileUpload.array('images', 1),
+user_imports_1.UserController.updateUser);
 //! Bookings
 router.get('/booking/:id', user_imports_1.BookingController.myBookings);
 router.patch('/cancel-booking/:id', user_imports_1.BookingController.cancelBookings);

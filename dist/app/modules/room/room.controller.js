@@ -27,6 +27,7 @@ const image_url_1 = require("../../../utils/image_url");
 // import moment from 'moment';
 const mongoose_1 = __importDefault(require("mongoose"));
 const generateId_1 = require("../../../utils/generateId");
+// import { log } from 'console';
 const uploadDirectory = path_1.default.join(process.cwd(), 'uploads');
 // Ensure upload directory exists
 if (!fs_1.default.existsSync(uploadDirectory)) {
@@ -271,10 +272,15 @@ const deleteSingleImage = (0, catchasync_1.default)((req, res) => __awaiter(void
 }));
 //!
 const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    // console.log(req.query);
+    console.log(req.query);
     try {
-        const { hotel_id, adult, child, check_in_date, check_out_date } = req.query;
-        if (!hotel_id || !adult || !child || !check_in_date || !check_out_date) {
+        const { hotel_id, adult, child, total_room, check_in_date, check_out_date, } = req.query;
+        if (!hotel_id ||
+            !adult ||
+            !child ||
+            !total_room ||
+            !check_in_date ||
+            !check_out_date) {
             return res
                 .status(400)
                 .json({ message: 'Missing required query parameters.' });
@@ -284,19 +290,24 @@ const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0,
         const checkOutDate = check_out_date;
         const adultCount = Number(adult); // Convert adult to a number
         const childCount = Number(child); // Convert child to a number
+        const totalRoom = Number(total_room); // Convert child to a number
         // console.log('checkin date---------------------------  ', checkInDate);
         // console.log('checkout date---------------------------  ', checkOutDate);
         // console.log('imran ------------------ ', typeof adultCount);
         // if (isNaN(checkInDate.getTime()) || isNaN(checkOutDate.getTime())) {
         //   return res.status(400).json({ message: 'Invalid date format.' });
         // }
+        const adultInRoom = adultCount / totalRoom;
+        const childInRoom = childCount / totalRoom;
+        console.log('adult ====================== ', adultInRoom);
+        console.log('child=========================', childInRoom);
         // Find rooms by hotel ID, adult, and child count
         const rooms = yield room_model_1.Room.find({
             hotel_id: hotel_id,
             $expr: {
                 $and: [
-                    { $gte: ['$adult', adultCount] },
-                    { $gte: ['$child', childCount] },
+                    { $gte: ['$adult', adultInRoom] },
+                    { $gte: ['$child', childInRoom] },
                 ],
             },
             $and: [
@@ -322,7 +333,7 @@ const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0,
         //   // Filter rooms by availability
         const availableRooms = rooms
             .map(room => {
-            if (room.adult < adultCount || room.child < childCount) {
+            if (room.adult < adultInRoom || room.child < childInRoom) {
                 return null; // Room doesn't satisfy the capacity requirement
             }
             const matchingAvailability = room.availability.find((availability) => {

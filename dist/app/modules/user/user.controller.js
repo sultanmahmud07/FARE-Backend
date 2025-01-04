@@ -31,6 +31,8 @@ const pick_1 = __importDefault(require("../../../shared/pick"));
 const pagination_1 = __importDefault(require("../../../constants/pagination"));
 const user_constants_1 = require("./user.constants");
 const config_1 = __importDefault(require("../../../config"));
+// import ApiError from '../../../errors/ApiError';
+// import User from './user.model';
 const createUser = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const userData = __rest(req.body, []);
     const result = yield user_service_1.UserService.createUser(userData);

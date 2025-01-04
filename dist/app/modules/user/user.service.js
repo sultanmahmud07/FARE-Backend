@@ -37,6 +37,8 @@ const sendMessageToWhatsapp_1 = require("../../../shared/sendMessageToWhatsapp")
 const bcrypt_1 = __importDefault(require("bcrypt"));
 const sendMessageToEmail_1 = require("../../../shared/sendMessageToEmail");
 const send_sms_1 = require("../send-mail/send-sms");
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
 //_________________________________________________________
 //                      create user
 //__________________________________________________________
@@ -207,26 +209,32 @@ const getSingleUser = (id) => __awaiter(void 0, void 0, void 0, function* () {
     return result;
 });
 const updateUser = (id, payload, req) => __awaiter(void 0, void 0, void 0, function* () {
-    const isExist = yield user_model_1.default.findOne({ _id: id });
-    if (!isExist) {
-        throw new ApiError_1.default(404, 'User not found !');
+    // Check if user exists
+    const user = yield user_model_1.default.findById(id);
+    if (!user) {
+        throw new ApiError_1.default(404, 'User not found!');
     }
-    const { files } = req;
-    //@ts-ignore
-    if (files && files.length > 0) {
-        //@ts-ignore
-        const image = files[0].path;
-        const imagePath = `/${image}`.replace(/\\/g, '/');
-        const updatedUser = yield user_model_1.default.findByIdAndUpdate(id, { $set: { image: imagePath } }, { new: true });
-        const imageUrl = `${config_1.default.base_url}${imagePath}`;
-        //@ts-ignore
-        updatedUser === null || updatedUser === void 0 ? void 0 : updatedUser.image = imageUrl;
-        return updatedUser;
+    // Safely handle req.files
+    const files = req.files;
+    if (files && Object.keys(files).length > 0) {
+        const fileKey = Object.keys(files)[0]; // Get the first file key
+        const file = files[fileKey];
+        // Check if it's a single file (not an array of files)
+        const uploadedFile = Array.isArray(file) ? file[0] : file;
+        // Validate and process the uploaded file
+        const uploadDir = path_1.default.join(__dirname, '../../../../uploads/');
+        if (!fs_1.default.existsSync(uploadDir)) {
+            fs_1.default.mkdirSync(uploadDir, { recursive: true });
+        }
+        const imagePath = path_1.default.join(uploadDir, uploadedFile.name);
+        // Write the file to the uploads directory
+        fs_1.default.writeFileSync(imagePath, uploadedFile.data);
+        // Add the image URL to the payload
+        payload.image = `/uploads/${uploadedFile.name}`;
     }
-    else {
-        const updatedUser = yield user_model_1.default.findByIdAndUpdate(id, { $set: payload }, { new: true });
-        return updatedUser;
-    }
+    // Update the user with the provided payload
+    const updatedUser = yield user_model_1.default.findByIdAndUpdate(id, { $set: payload }, { new: true });
+    return updatedUser;
 });
 const deleteUser = (id) => __awaiter(void 0, void 0, void 0, function* () {
     const result = yield user_model_1.default.findOneAndDelete({ id });

@@ -9,6 +9,8 @@ import pick from '../../../shared/pick';
 import paginationFields from '../../../constants/pagination';
 import { userFilterableFields } from './user.constants';
 import config from '../../../config';
+// import ApiError from '../../../errors/ApiError';
+// import User from './user.model';
 
 const createUser: RequestHandler = catchAsync(
   async (req: Request, res: Response) => {

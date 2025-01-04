@@ -23,6 +23,9 @@ import bcrypt from 'bcrypt';
 import { Request } from 'express';
 import { sendMessageToEmail } from '../../../shared/sendMessageToEmail';
 import { sendSms } from '../send-mail/send-sms';
+import fs from 'fs';
+import path from 'path';
+import fileUpload from 'express-fileupload';
 
 //_________________________________________________________
 //                      create user
@@ -283,39 +286,44 @@ const updateUser = async (
   payload: Partial<IUser>,
   req: Request,
 ): Promise<IUser | null> => {
-  const isExist = await User.findOne({ _id: id });
-
-  if (!isExist) {
-    throw new ApiError(404, 'User not found !');
+  // Check if user exists
+  const user = await User.findById(id);
+  if (!user) {
+    throw new ApiError(404, 'User not found!');
   }
 
-  const { files } = req;
+  // Safely handle req.files
+  const files = req.files as fileUpload.FileArray | undefined;
+  if (files && Object.keys(files).length > 0) {
+    const fileKey = Object.keys(files)[0]; // Get the first file key
+    const file = files[fileKey];
 
-  //@ts-ignore
-  if (files && files.length > 0) {
-    //@ts-ignore
-    const image = files[0].path;
-    const imagePath = `/${image}`.replace(/\\/g, '/');
+    // Check if it's a single file (not an array of files)
+    const uploadedFile = Array.isArray(file) ? file[0] : file;
 
-    const updatedUser = await User.findByIdAndUpdate(
-      id,
-      { $set: { image: imagePath } },
-      { new: true },
-    );
-    const imageUrl = `${config.base_url}${imagePath}`;
+    // Validate and process the uploaded file
+    const uploadDir = path.join(__dirname, '../../../../uploads/');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
 
-    //@ts-ignore
-    updatedUser?.image = imageUrl;
+    const imagePath = path.join(uploadDir, uploadedFile.name);
 
-    return updatedUser;
-  } else {
-    const updatedUser = await User.findByIdAndUpdate(
-      id,
-      { $set: payload },
-      { new: true },
-    );
-    return updatedUser;
+    // Write the file to the uploads directory
+    fs.writeFileSync(imagePath, uploadedFile.data);
+
+    // Add the image URL to the payload
+    payload.image = `/uploads/${uploadedFile.name}`;
   }
+
+  // Update the user with the provided payload
+  const updatedUser = await User.findByIdAndUpdate(
+    id,
+    { $set: payload },
+    { new: true },
+  );
+
+  return updatedUser;
 };
 
 const deleteUser = async (id: string): Promise<IUser | null> => {

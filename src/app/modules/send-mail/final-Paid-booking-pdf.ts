@@ -312,7 +312,7 @@ export const bookingPaidPDF = (
               </p>
               <p class="check">
                 <span class="name">Check-out: </span>
-                <span class="date">${paidBookingInfo?.check_in_date}</span>
+                <span class="date">${paidBookingInfo?.check_out_date}</span>
               </p>
             </td>
             <td class="check_right">
@@ -325,7 +325,7 @@ export const bookingPaidPDF = (
                     </td>
                     <td class="i_right">
                       <p>${paidBookingInfo?.bookingId}</p>
-                      <p>${paidBookingInfo?.check_in_date}</p>
+                      <p>${new Date().toLocaleDateString()}</p>
                     </td>
                   </tr>
                 </table>
@@ -349,7 +349,7 @@ export const bookingPaidPDF = (
                 </td>
                 <td class="res-value">
                   <p>${paidBookingInfo?.bookingId}</p>
-                  <p>${paidBookingInfo?.check_out_date}</p>
+                  <p>${new Date().toLocaleDateString()}</p>
                   <p>${paidBookingInfo?.hotelName}</p>
                   <p>${paidBookingInfo?.number_of_guests}</p>
                   <p>${paidBookingInfo?.userName}</p>
@@ -411,8 +411,8 @@ export const bookingPaidPDF = (
                 
                 <p class="item-bg">  BDT ${
                   // info.roomPrice * info.totalDays * info.totalRoom
-                  totalBasePrice > info.totalPerRoomPrice
-                    ? totalBasePrice
+                  info.roomPrice * info.totaldays > info.totalPerRoomPrice
+                    ? info.roomPrice * info.totaldays
                     : info.totalPerRoomPrice
                 }</p>
               </td>

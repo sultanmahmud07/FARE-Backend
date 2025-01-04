@@ -17,6 +17,7 @@ import {
   // GenerateRoomCategoryId,
   GenerateRoomId,
 } from '../../../utils/generateId';
+// import { log } from 'console';
 
 const uploadDirectory = path.join(process.cwd(), 'uploads');
 
@@ -289,11 +290,25 @@ const deleteSingleImage = catchAsync(async (req: Request, res: Response) => {
 });
 //!
 const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
-  // console.log(req.query);
+  console.log(req.query);
   try {
-    const { hotel_id, adult, child, check_in_date, check_out_date } = req.query;
+    const {
+      hotel_id,
+      adult,
+      child,
+      total_room,
+      check_in_date,
+      check_out_date,
+    } = req.query;
 
-    if (!hotel_id || !adult || !child || !check_in_date || !check_out_date) {
+    if (
+      !hotel_id ||
+      !adult ||
+      !child ||
+      !total_room ||
+      !check_in_date ||
+      !check_out_date
+    ) {
       return res
         .status(400)
         .json({ message: 'Missing required query parameters.' });
@@ -305,6 +320,7 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
 
     const adultCount = Number(adult); // Convert adult to a number
     const childCount = Number(child); // Convert child to a number
+    const totalRoom = Number(total_room); // Convert child to a number
 
     // console.log('checkin date---------------------------  ', checkInDate);
     // console.log('checkout date---------------------------  ', checkOutDate);
@@ -312,14 +328,18 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
     // if (isNaN(checkInDate.getTime()) || isNaN(checkOutDate.getTime())) {
     //   return res.status(400).json({ message: 'Invalid date format.' });
     // }
+    const adultInRoom = adultCount / totalRoom;
+    const childInRoom = childCount / totalRoom;
+    console.log('adult ====================== ', adultInRoom);
+    console.log('child=========================', childInRoom);
 
     // Find rooms by hotel ID, adult, and child count
     const rooms = await Room.find({
       hotel_id: hotel_id,
       $expr: {
         $and: [
-          { $gte: ['$adult', adultCount] },
-          { $gte: ['$child', childCount] },
+          { $gte: ['$adult', adultInRoom] },
+          { $gte: ['$child', childInRoom] },
         ],
       },
       $and: [
@@ -347,7 +367,7 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
     //   // Filter rooms by availability
     const availableRooms = rooms
       .map(room => {
-        if (room.adult < adultCount || room.child < childCount) {
+        if (room.adult < adultInRoom || room.child < childInRoom) {
           return null; // Room doesn't satisfy the capacity requirement
         }
         const matchingAvailability = room.availability.find(

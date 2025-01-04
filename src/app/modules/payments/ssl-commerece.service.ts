@@ -87,6 +87,8 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
     const user = await User.findById(bookingData.userId);
     const bookingPrice = Number(bookingData?.paybleAmount);
     const bookingId = bookingData?.bookingId;
+    const hotelId = bookingData?.BookedRoomdata?.hotelId;
+    const hotelName = await Hotel.findOne({ hotelId: hotelId }).select('name');
     const userEmail = user?.email;
     const userName = user?.name;
     const userNumber = user?.phone;
@@ -109,7 +111,7 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
       try {
         session.startTransaction();
 
-        const hotelId = bookingData?.BookedRoomdata?.hotelId;
+        // const hotelId = bookingData?.BookedRoomdata?.hotelId;
 
         // BookedRoomdata: { hotelId: '9879'
         // console.log(hotelId, 'hotelId');
@@ -161,7 +163,7 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
               dueAmount,
               date,
               // @ts-ignore
-              hotelName: hotel?.name,
+              hotelName: hotelName?.name,
               bookingId,
               number_of_guests: booking?.totalNumberOfGuest,
               address,
