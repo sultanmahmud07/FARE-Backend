@@ -24,7 +24,7 @@ export const sendMessageToEmail = async (
       subject: subject,
       text: message,
     };
-
+    await transporter.sendMail(mailOptions);
     const info = await transporter.sendMail(mailOptions);
     console.log('Email sent:', info.response);
   } catch (error) {

@@ -24,7 +24,7 @@ import { getFormattedDate } from '../../../shared/getDate';
 import { generatePDFAndSendViaWhatsApp } from '../../../shared/generateSendPdfWhatsapp';
 import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
 import { Author } from '../author/author.model';
-
+import { ExtraService } from '../extra-service/extra-service.model';
 //! Payment initiate
 const initPayment = async (data: string) => {
   //@ts-ignore
@@ -89,6 +89,7 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
     const bookingId = bookingData?.bookingId;
     const hotelId = bookingData?.BookedRoomdata?.hotelId;
     const hotelName = await Hotel.findOne({ hotelId: hotelId }).select('name');
+
     const userEmail = user?.email;
     const userName = user?.name;
     const userNumber = user?.phone;
@@ -149,6 +150,14 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
           if (result) {
             const hotel = await Hotel.find({ hotelId });
             const bookingDetails = booking?.BookedRoomdata?.roomData;
+            const servicesId = booking?.services?.map(
+              (service: { service_id: any }) => service?.service_id,
+            );
+            const extraServices =
+              (await ExtraService.find({
+                _id: { $in: servicesId },
+              }).select('title price')) || null;
+
             //@ts-ignore
             const date = getFormattedDate();
 
@@ -164,6 +173,7 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
               date,
               // @ts-ignore
               hotelName: hotelName?.name,
+              services: extraServices,
               bookingId,
               number_of_guests: booking?.totalNumberOfGuest,
               address,

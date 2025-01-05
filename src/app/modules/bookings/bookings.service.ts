@@ -30,6 +30,7 @@ import { cancelBookingPDF } from '../send-mail/final-cancel-booking-pdf';
 import { bookingPaidPDF } from '../send-mail/final-Paid-booking-pdf';
 import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
 import { Author } from '../author/author.model';
+// import { ExtraService } from '../extra-service/extra-service.model';
 import { sendSms } from '../send-mail/send-sms';
 // import { log } from 'console';
 
@@ -70,7 +71,7 @@ const bookings = async (payload: any) => {
   const backendRoomData = rooms.map(room => ({
     roomId: room.roomId,
     roomName: room?.title,
-    roomPrice: room?.roomPrice,
+    roomPrice: room?.basePrice,
   }));
 
   // Frontend room data
@@ -175,7 +176,8 @@ const bookings = async (payload: any) => {
     });
 
     const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
-    const totalBasePrice = totalRoomBaseRate + totalServicePrice * totalNights;
+    const totalBasePrice =
+      (totalRoomBaseRate + totalServicePrice) * totalNights;
     const paybleAmount = Math.ceil(totalPrice / 2);
     const dueAmount = totalPrice - paybleAmount;
 
@@ -229,24 +231,12 @@ const bookings = async (payload: any) => {
     // console.log('dates -----------------', check_in_date);
 
     const result = await Booking.create([bookingData]);
-    // console.log(
-    //   'bookingData===================================================',
-    //   bookingData,
-    // );
-    // console.log(
-    //   'result===================================================',
-    //   result,
-    // );
-    // console.log(
-    //   'hello world============================================',
-    //   result,
-    // );
 
     const hotel = result[0]?.BookedRoomdata?.hotelId;
     const hotelName = await Hotel.findOne({ hotelId: hotel }).select('name');
 
-    console.log('hotelId================================', hotel);
-    console.log('hotelName================================', hotelName?.name);
+    // console.log('hotelId================================', hotel);
+    // console.log('hotelName================================', hotelName?.name);
 
     // console.log(result);
 

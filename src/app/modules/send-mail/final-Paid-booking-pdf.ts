@@ -325,7 +325,11 @@ export const bookingPaidPDF = (
                     </td>
                     <td class="i_right">
                       <p>${paidBookingInfo?.bookingId}</p>
-                      <p>${new Date().toLocaleDateString()}</p>
+                      <p>${new Date().toLocaleDateString('en-US', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}</p>
                     </td>
                   </tr>
                 </table>
@@ -349,7 +353,11 @@ export const bookingPaidPDF = (
                 </td>
                 <td class="res-value">
                   <p>${paidBookingInfo?.bookingId}</p>
-                  <p>${new Date().toLocaleDateString()}</p>
+                  <p>${new Date().toLocaleDateString('en-US', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}</p>
                   <p>${paidBookingInfo?.hotelName}</p>
                   <p>${paidBookingInfo?.number_of_guests}</p>
                   <p>${paidBookingInfo?.userName}</p>
@@ -411,8 +419,8 @@ export const bookingPaidPDF = (
                 
                 <p class="item-bg">  BDT ${
                   // info.roomPrice * info.totalDays * info.totalRoom
-                  info.roomPrice * info.totaldays > info.totalPerRoomPrice
-                    ? info.roomPrice * info.totaldays
+                  totalBasePrice > info.totalPerRoomPrice
+                    ? totalBasePrice
                     : info.totalPerRoomPrice
                 }</p>
               </td>
@@ -424,15 +432,21 @@ export const bookingPaidPDF = (
           <table class="item-total-amount">
             <tr>
               <td class="item-amount">
+              <h4>Extra Service: ${paidBookingInfo?.services?.map(
+                (s: any) => `<span  class="extra">${s.title} </span>`,
+              )}</h4> 
                 <h4>Subtotal :</h4>
                 <h4>Discount :</h4>
                 <h4>Paid Amount :</h4>
                 <h4>Due Amount :</h4>
-                <h4>Extra Service: ${paidBookingInfo?.services?.map(
-                  (s: any) => `<span  class="extra">${s} </span>`,
-                )}</h4> 
               </td>
               <td>
+                <p class="amount">BDT ${
+                  paidBookingInfo?.services?.reduce(
+                    (total: number, s: any) => total + s.price,
+                    0,
+                  ) * paidBookingInfo.totalNights
+                }</p>
                 <p class="amount">BDT ${paidBookingInfo?.totalPrice}</p>
                 <p class="amount">BDT  ${
                   totalBasePrice > paidBookingInfo?.totalPrice
