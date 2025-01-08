@@ -419,8 +419,9 @@ export const bookingPaidPDF = (
                 
                 <p class="item-bg">  BDT ${
                   // info.roomPrice * info.totalDays * info.totalRoom
-                  totalBasePrice > info.totalPerRoomPrice
-                    ? totalBasePrice
+                  info.roomPrice * info.totalRoom * info.totalDays >
+                  info.totalPerRoomPrice
+                    ? info.roomPrice * info.totalRoom * info.totalDays
                     : info.totalPerRoomPrice
                 }</p>
               </td>
@@ -434,9 +435,9 @@ export const bookingPaidPDF = (
               <td class="item-amount">
               <h4>Extra Service: ${paidBookingInfo?.services?.map(
                 (s: any) => `<span  class="extra">${s.title} </span>`,
-              )}</h4> 
-                <h4>Subtotal :</h4>
+              )}</h4>                
                 <h4>Discount :</h4>
+                <h4>Subtotal :</h4>
                 <h4>Paid Amount :</h4>
                 <h4>Due Amount :</h4>
               </td>
@@ -447,12 +448,18 @@ export const bookingPaidPDF = (
                     0,
                   ) * paidBookingInfo.totalNights
                 }</p>
-                <p class="amount">BDT ${paidBookingInfo?.totalPrice}</p>
                 <p class="amount">BDT  ${
                   totalBasePrice > paidBookingInfo?.totalPrice
-                    ? totalBasePrice - paidBookingInfo?.totalPrice
+                    ? totalBasePrice -
+                      paidBookingInfo?.totalPrice +
+                      paidBookingInfo?.services?.reduce(
+                        (total: number, s: any) => total + s.price,
+                        0,
+                      ) *
+                        paidBookingInfo.totalNights
                     : 0
                 }</p>
+                <p class="amount">BDT ${paidBookingInfo?.totalPrice}</p>
                 <p class="amount">BDT ${paidBookingInfo?.paybleAmount}</p>
                 <p class="amount">BDT ${paidBookingInfo?.dueAmount}</p>
               </td>

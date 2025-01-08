@@ -176,8 +176,7 @@ const bookings = async (payload: any) => {
     });
 
     const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
-    const totalBasePrice =
-      (totalRoomBaseRate + totalServicePrice) * totalNights;
+    const totalBasePrice = totalRoomBaseRate * totalNights;
     const paybleAmount = Math.ceil(totalPrice / 2);
     const dueAmount = totalPrice - paybleAmount;
 
@@ -314,18 +313,18 @@ const bookings = async (payload: any) => {
 
     if (result[0].paymentStatus === 'unpaid') {
       //@ts-ignore
-      const bookingId = result[0]._id.toString();
+      const bookingId = result[0]?.bookingId;
       const jobName = generateUniqueJobName(bookingId);
 
       schedule.scheduleJob(
         jobName,
         new Date(Date.now() + 30 * 60 * 1000),
         async () => {
-          const booking = await Booking.findById(bookingId);
+          const booking = await Booking.findOne({ bookingId: bookingId });
           // console.log(booking);
           if (booking && booking.paymentStatus === 'unpaid') {
             await Booking.findOneAndUpdate(
-              { _id: bookingId },
+              { bookingId: bookingId },
               {
                 paymentStatus: 'canceled',
                 bookingStatus: 'canceled',
