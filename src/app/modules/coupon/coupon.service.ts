@@ -1,110 +1,62 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import ApiError from '../../../errors/ApiError';
 import { ICoupon } from './coupon.interface';
-import { Coupon } from './coupon.model';
+import Coupon from './coupon.model';
 import schedule from 'node-schedule';
-import { format, parse } from 'date-fns';
+// import { format, parse } from 'date-fns';
 
 import { Request } from 'express';
 
-//!
-// const createCoupon = async (payload: ICoupon) => {
-//   const { code, discount, expiresAt } = payload;
-//   if (!code || !discount || !expiresAt) {
-//     throw new ApiError(400, 'Invalid input');
-//   }
-//   const isActive = new Date(expiresAt) > new Date();
-//   const result = await Coupon.create({ code, discount, expiresAt, isActive });
-//   return result;
-// };
-//!
-//!
-// const createCoupon = async (payload: ICoupon) => {
-//   const { code, discount, expiresAt,startDate } = payload;
-
-//   if (!code || !discount || !expiresAt) {
-//     throw new ApiError(400, 'Invalid input');
-//   }
-
-//   //@ts-ignore
-//   const [day, month, year] = expiresAt.split('/');
-//   const formattedExpiresAt = format(
-//     new Date(`${year}-${month}-${day}T00:00:00Z`),
-//     'MM/dd/yyyy',
-//   );
-
-//   const expiresAtDate = parse(formattedExpiresAt, 'MM/dd/yyyy', new Date());
-//   const isActive = expiresAtDate > new Date();
-
-//   const result = await Coupon.create({
-//     code,
-//     discount,
-//     expiresAt: expiresAtDate,
-//     isActive,
-//   });
-//   return result;
-// };
-//!
 const createCoupon = async (req: Request) => {
-  const { files } = req;
-  const couponData = JSON.parse(req.body.data);
   const {
+    name,
+    type,
+    discType,
+    discAmount,
     code,
-    discount,
-    expiresAt,
+    note,
+    limit,
+    hotelId,
     startDate,
-    limited,
-    title,
-    hotel_id,
-    room_id,
-    user_id,
-    discountValue,
-    description,
-  } = couponData;
+    endDate,
+    customUser,
+    status,
+  } = req.body;
 
-  if (!code || !discount || !expiresAt || !startDate || !limited || !title) {
-    throw new ApiError(400, 'Invalid input');
-  }
-  const checkUnique = await Coupon.findOne({ code });
+  // if (['defense'].includes(type)) {
+  //   if (
+  //     code ||
+  //     limit ||
+  //     startDate ||
+  //     endDate ||
+  //     (customUser && customUser.length > 0)
+  //   ) {
+  //     throw new Error(
+  //       `The fields code, limit, startDate, endDate, and customUser are not allowed for type "${type}".`,
+  //     );
+  //   }
+  // }
 
-  if (checkUnique) {
-    throw new ApiError(400, 'Coupon code must be unique');
-  }
-
-  //@ts-ignore
-  const [day, month, year] = expiresAt.split('/');
-  //@ts-ignore
-  const [startDay, startMonth, startYear] = startDate.split('/');
-  const formattedExpiresAt = format(
-    new Date(`${year}-${month}-${day}T00:00:00Z`),
-    'MM/dd/yyyy',
-  );
-  const formattedStartDate = format(
-    new Date(`${startYear}-${startMonth}-${startDay}T00:00:00Z`),
-    'MM/dd/yyyy',
-  );
-
-  const expiresAtDate = parse(formattedExpiresAt, 'MM/dd/yyyy', new Date());
-  const startAtDate = parse(formattedStartDate, 'MM/dd/yyyy', new Date());
-  const isActive = expiresAtDate < startAtDate;
-
-  const result = await Coupon.create({
-    title,
-    hotel_id,
-    room_id,
-    user_id,
+  // Create a new coupon object
+  const newCoupon = new Coupon({
+    name,
+    type,
+    discType,
+    discAmount,
     code,
-    discount,
-    description,
-    //@ts-ignore
-    image: `/${files[0].path}`,
-    startDate: startAtDate,
-    expiresAt: expiresAtDate,
-    isActive,
-    limited,
-    discountValue,
+    note,
+    limit,
+    hotelId,
+    startDate,
+    endDate,
+    customUser,
+    status,
   });
-  return result;
+
+  // Save the coupon to the database
+  const savedCoupon = await newCoupon.save();
+
+  return savedCoupon;
 };
 
 const updateCouponStatus = async () => {
@@ -132,10 +84,7 @@ const updateCouponStatus = async () => {
 schedule.scheduleJob('0 0 * * *', updateCouponStatus);
 
 const getCoupons = async () => {
-  const result = await Coupon.find({})
-    .populate('hotel_id')
-    .populate('room_id')
-    .populate('user_id');
+  const result = await Coupon.find({});
   return result;
 };
 const updateCoupon = async (id: string, payload: Partial<ICoupon>) => {

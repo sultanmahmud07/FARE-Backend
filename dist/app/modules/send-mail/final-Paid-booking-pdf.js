@@ -4,7 +4,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.bookingPaidPDF = void 0;
 const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
-    var _a;
+    var _a, _b, _c;
     return `
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html lang="en">
@@ -275,6 +275,24 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
         .tax{
           font-size: 10px;
         }
+
+        .fare-loto-text {
+      text-align: right;
+      color: #f2f2f2;
+      font-weight: bold;
+      margin: 0;
+      font-size: 30px;
+      font-style: italic;
+      font-family: sans-serif;
+      letter-spacing: 3.5px;
+
+    }
+
+    .fare-loto-text-content {
+      text-align: right;
+      display: block;
+      color: white;
+    }
     </style>
   </head>
 
@@ -287,12 +305,8 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
               <h2 class="invice-write">Booking Invoice</h2>
             </td>
             <td>
-              <div class="logo_img">
-                <img
-                  src="https://i.ibb.co/wBYfHjy/Rectangle-5-2.png"
-                  alt="logo"
-                />
-              </div>
+              <h1 class="fare-loto-text">FARE</h1>
+            <span class="fare-loto-text-content">Hotel | Flight | Car</span>
             </td>
             <td>
               <p class="paid-unpaid">PAID</p>
@@ -325,7 +339,11 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
                     </td>
                     <td class="i_right">
                       <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.bookingId}</p>
-                      <p>${new Date().toLocaleDateString()}</p>
+                      <p>${new Date().toLocaleDateString('en-US', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    })}</p>
                     </td>
                   </tr>
                 </table>
@@ -349,7 +367,11 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
                 </td>
                 <td class="res-value">
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.bookingId}</p>
-                  <p>${new Date().toLocaleDateString()}</p>
+                  <p>${new Date().toLocaleDateString('en-US', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    })}</p>
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.hotelName}</p>
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.number_of_guests}</p>
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.userName}</p>
@@ -409,8 +431,9 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
                 
                 <p class="item-bg">  BDT ${
     // info.roomPrice * info.totalDays * info.totalRoom
-    info.roomPrice * info.totaldays > info.totalPerRoomPrice
-        ? info.roomPrice * info.totaldays
+    info.roomPrice * info.totalRoom * info.totalDays >
+        info.totalPerRoomPrice
+        ? info.roomPrice * info.totalRoom * info.totalDays
         : info.totalPerRoomPrice}</p>
               </td>
             </tr>
@@ -420,17 +443,21 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
           <table class="item-total-amount">
             <tr>
               <td class="item-amount">
-                <h4>Subtotal :</h4>
+              <h4>Extra Service: ${(_a = paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.services) === null || _a === void 0 ? void 0 : _a.map((s) => `<span  class="extra">${s.title} </span>`)}</h4>                
                 <h4>Discount :</h4>
+                <h4>Subtotal :</h4>
                 <h4>Paid Amount :</h4>
                 <h4>Due Amount :</h4>
-                <h4>Extra Service: ${(_a = paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.services) === null || _a === void 0 ? void 0 : _a.map((s) => `<span  class="extra">${s} </span>`)}</h4> 
               </td>
               <td>
-                <p class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.totalPrice}</p>
+                <p class="amount">BDT ${((_b = paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.services) === null || _b === void 0 ? void 0 : _b.reduce((total, s) => total + s.price, 0)) * paidBookingInfo.totalNights}</p>
                 <p class="amount">BDT  ${totalBasePrice > (paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.totalPrice)
-        ? totalBasePrice - (paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.totalPrice)
+        ? totalBasePrice -
+            (paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.totalPrice) +
+            ((_c = paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.services) === null || _c === void 0 ? void 0 : _c.reduce((total, s) => total + s.price, 0)) *
+                paidBookingInfo.totalNights
         : 0}</p>
+                <p class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.totalPrice}</p>
                 <p class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.paybleAmount}</p>
                 <p class="amount">BDT ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.dueAmount}</p>
               </td>

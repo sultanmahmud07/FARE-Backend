@@ -16,14 +16,23 @@ exports.CouponController = void 0;
 const catchasync_1 = __importDefault(require("../../../shared/catchasync"));
 const coupon_service_1 = require("./coupon.service");
 const sendResponse_1 = __importDefault(require("../../../shared/sendResponse"));
+const coupon_model_1 = __importDefault(require("./coupon.model"));
 const createCoupon = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const result = yield coupon_service_1.CouponService.createCoupon(req);
-    (0, sendResponse_1.default)(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Coupon create successfully',
-        data: result,
-    });
+    try {
+        const result = yield coupon_service_1.CouponService.createCoupon(req);
+        res.status(200).json({
+            success: true,
+            message: 'Coupon created successfully',
+            data: result,
+        });
+    }
+    catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+        res.status(400).json({
+            success: false,
+            message: errorMessage,
+        });
+    }
 }));
 const updateCoupon = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const id = req.params.id;
@@ -36,15 +45,25 @@ const updateCoupon = (0, catchasync_1.default)((req, res) => __awaiter(void 0, v
         data: result,
     });
 }));
-const getCoupons = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const result = yield coupon_service_1.CouponService.getCoupons();
-    (0, sendResponse_1.default)(res, {
-        statusCode: 200,
-        success: true,
-        message: 'Coupon retrieved successfully',
-        data: result,
-    });
-}));
+const getCoupons = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { hotelId } = req.params; // Assuming hotelId is passed as a route parameter
+        // Fetch all coupons for the given hotelId
+        const coupons = yield coupon_model_1.default.find({ hotelId });
+        res.status(200).json({
+            success: true,
+            message: 'Coupons fetched successfully',
+            data: coupons,
+        });
+    }
+    catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+        res.status(500).json({
+            success: false,
+            message: errorMessage,
+        });
+    }
+});
 exports.CouponController = {
     createCoupon,
     getCoupons,

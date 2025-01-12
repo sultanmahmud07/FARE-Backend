@@ -42,6 +42,7 @@ const createUser = (0, catchasync_1.default)((req, res) => __awaiter(void 0, voi
     // httpOnly: true,
     // };
     // res.cookie('accessToken', accessToken, cookieOptions);
+    // console.log('heyyyyyyyyyy=================================', result);
     (0, sendResponse_1.default)(res, {
         statusCode: 200,
         success: true,

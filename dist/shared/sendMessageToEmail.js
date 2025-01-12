@@ -15,6 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendMessageToEmail = void 0;
 /* eslint-disable no-console */
 const nodemailer_1 = __importDefault(require("nodemailer"));
+// import pdf from 'html-pdf';
 const sendMessageToEmail = (email, subject, message) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const transporter = nodemailer_1.default.createTransport({
@@ -33,7 +34,9 @@ const sendMessageToEmail = (email, subject, message) => __awaiter(void 0, void 0
             subject: subject,
             text: message,
         };
+        yield transporter.sendMail(mailOptions);
         const info = yield transporter.sendMail(mailOptions);
+        // console.log('Email sent successfully to: ',);
         console.log('Email sent:', info.response);
     }
     catch (error) {

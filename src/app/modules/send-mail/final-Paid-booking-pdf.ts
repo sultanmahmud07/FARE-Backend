@@ -275,6 +275,24 @@ export const bookingPaidPDF = (
         .tax{
           font-size: 10px;
         }
+
+        .fare-loto-text {
+      text-align: right;
+      color: #f2f2f2;
+      font-weight: bold;
+      margin: 0;
+      font-size: 30px;
+      font-style: italic;
+      font-family: sans-serif;
+      letter-spacing: 3.5px;
+
+    }
+
+    .fare-loto-text-content {
+      text-align: right;
+      display: block;
+      color: white;
+    }
     </style>
   </head>
 
@@ -287,12 +305,8 @@ export const bookingPaidPDF = (
               <h2 class="invice-write">Booking Invoice</h2>
             </td>
             <td>
-              <div class="logo_img">
-                <img
-                  src="https://i.ibb.co/wBYfHjy/Rectangle-5-2.png"
-                  alt="logo"
-                />
-              </div>
+              <h1 class="fare-loto-text">FARE</h1>
+            <span class="fare-loto-text-content">Hotel | Flight | Car</span>
             </td>
             <td>
               <p class="paid-unpaid">PAID</p>

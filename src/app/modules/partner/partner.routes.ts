@@ -33,7 +33,7 @@ import {
 } from './partnerImport';
 import {
   blogUpload,
-  couponUpload,
+  // couponUpload,
   // upload,
   profileUpload,
   promotionUpload,
@@ -144,12 +144,8 @@ router.post(
 router.get('/promotions', auth(), PromotionController.getPartnerPromotions);
 
 //! Coupon Management
-router.post(
-  '/add-coupon',
-  couponUpload.array('images', 2),
-  CouponController.createCoupon,
-);
-router.get('/coupons', CouponController.getCoupons);
+router.post('/add-coupon', CouponController.createCoupon);
+router.get('/coupons/:hotelId', CouponController.getCoupons);
 
 //! Accessibility management
 router.get('/accessibilities', auth(), AccessibilityController.accessibilities);
@@ -203,6 +199,8 @@ router.get(
   auth(),
   RoomFacilityController.getAllRoomFacilities,
 );
+
+router.get('/users', auth(), UserController.getAllUsers);
 
 //! NearBy and information
 router.post('/add-nearBy', auth(), NearByController.adNearBy);

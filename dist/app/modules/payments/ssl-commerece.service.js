@@ -34,6 +34,7 @@ const getDate_1 = require("../../../shared/getDate");
 const generateSendPdfWhatsapp_1 = require("../../../shared/generateSendPdfWhatsapp");
 const generatePdfSendEmail_1 = require("../../../shared/generatePdfSendEmail");
 const author_model_1 = require("../author/author.model");
+const extra_service_model_1 = require("../extra-service/extra-service.model");
 //! Payment initiate
 const initPayment = (data) => __awaiter(void 0, void 0, void 0, function* () {
     //@ts-ignore
@@ -64,7 +65,7 @@ const initPayment = (data) => __awaiter(void 0, void 0, void 0, function* () {
 // ! Callback
 //data: any,
 const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e, _f;
     const orderId = data === null || data === void 0 ? void 0 : data.value_a;
     try {
         const response = yield (0, axios_1.default)({
@@ -87,8 +88,8 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
         const hotelId = (_a = bookingData === null || bookingData === void 0 ? void 0 : bookingData.BookedRoomdata) === null || _a === void 0 ? void 0 : _a.hotelId;
         const hotelName = yield hotel_model_1.Hotel.findOne({ hotelId: hotelId }).select('name');
         const userEmail = user === null || user === void 0 ? void 0 : user.email;
-        const userName = user === null || user === void 0 ? void 0 : user.name;
-        const userNumber = user === null || user === void 0 ? void 0 : user.phone;
+        const userName = (_b = bookingData === null || bookingData === void 0 ? void 0 : bookingData.primaryContact) === null || _b === void 0 ? void 0 : _b.name;
+        const userNumber = (_c = bookingData === null || bookingData === void 0 ? void 0 : bookingData.primaryContact) === null || _c === void 0 ? void 0 : _c.number;
         const totalPrice = bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalPrice;
         const totalBasePrice = bookingData === null || bookingData === void 0 ? void 0 : bookingData.totalBasePrice;
         const paybleAmount = bookingData === null || bookingData === void 0 ? void 0 : bookingData.paybleAmount;
@@ -134,7 +135,11 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
                     }
                     if (result) {
                         const hotel = yield hotel_model_1.Hotel.find({ hotelId });
-                        const bookingDetails = (_b = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _b === void 0 ? void 0 : _b.roomData;
+                        const bookingDetails = (_d = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _d === void 0 ? void 0 : _d.roomData;
+                        const servicesId = (_e = booking === null || booking === void 0 ? void 0 : booking.services) === null || _e === void 0 ? void 0 : _e.map((service) => service === null || service === void 0 ? void 0 : service.service_id);
+                        const extraServices = (yield extra_service_model_1.ExtraService.find({
+                            _id: { $in: servicesId },
+                        }).select('title price')) || null;
                         //@ts-ignore
                         const date = (0, getDate_1.getFormattedDate)();
                         const PaidBookingInfo = {
@@ -149,6 +154,7 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
                             date,
                             // @ts-ignore
                             hotelName: hotelName === null || hotelName === void 0 ? void 0 : hotelName.name,
+                            services: extraServices,
                             bookingId,
                             number_of_guests: booking === null || booking === void 0 ? void 0 : booking.totalNumberOfGuest,
                             address,
@@ -197,7 +203,7 @@ Fare.com.bd
                         };
                         (0, send_sms_1.sendSms)(payload);
                         // ----------------------------send pdf to author mail and whatsapp---------------------
-                        const authors = yield author_model_1.Author.find({ hotel_id: (_c = hotel[0]) === null || _c === void 0 ? void 0 : _c._id });
+                        const authors = yield author_model_1.Author.find({ hotel_id: (_f = hotel[0]) === null || _f === void 0 ? void 0 : _f._id });
                         const authorEmail = authors === null || authors === void 0 ? void 0 : authors.map(author => author.email);
                         const authorPhone = authors === null || authors === void 0 ? void 0 : authors.map(author => author.phone);
                         const emailPromises = authorEmail.map((email) => __awaiter(void 0, void 0, void 0, function* () {

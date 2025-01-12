@@ -1,77 +1,77 @@
-import mongoose, { Schema } from 'mongoose';
-import { ICoupon } from './coupon.interface';
+import mongoose from 'mongoose';
+import { ICoupon } from '../coupon/coupon.interface';
 
-const couponSchema = new mongoose.Schema<ICoupon>(
-  {
-    hotel_id: {
-      type: Schema.Types.ObjectId,
-      ref: 'Hotel',
-      // required: true,
-    },
-    user_id: {
-      type: Schema.Types.ObjectId,
-      ref: 'User',
-      // required: true,
-    },
-    room_id: {
-      type: Schema.Types.ObjectId,
-      ref: 'Room',
-      // required: true,
-    },
-    code: {
-      type: String,
-      unique: true,
-      required: true,
-    },
-    title: {
-      type: String,
-      required: true,
-    },
-    image: {
-      type: String,
-      required: true,
-    },
-    description: {
-      type: String,
-      required: true,
-    },
-    discount: {
-      type: Number,
-      required: true,
-    },
-
-    limited: {
-      type: Number,
-      required: true,
-    },
-    discountValue: {
-      type: String,
-      enum: ['percent', 'fixed'],
-      default: 'percent',
-    },
-    startDate: {
-      type: Date,
-      required: true,
-    },
-    expiresAt: {
-      type: Date,
-      required: true,
-    },
-    isActive: {
-      type: Boolean,
-      default: true,
+// Define the Coupon schema
+const couponSchema = new mongoose.Schema<ICoupon>({
+  name: {
+    type: String, // Name of the coupon
+    required: true,
+  },
+  type: {
+    type: String, // Coupon type
+    enum: ['defense', 'membership', 'general'], // Allowed values
+    required: true,
+  },
+  discType: {
+    type: String, // Discount type
+    enum: ['percent', 'fixedAmount'], // Allowed values
+    required: true,
+  },
+  discAmount: {
+    type: Number, // Discount amount
+    required: true,
+  },
+  code: {
+    type: String, // Code for general type coupons
+    required: function () {
+      return this.type === 'general'; // Required if type is 'general'
     },
   },
-  {
-    timestamps: true,
-    toJSON: {
-      virtuals: true,
+  note: {
+    type: String, // Code for general type coupons
+    required: false,
+  },
+  limit: {
+    type: Number, // Usage limit for general type coupons
+    required: function () {
+      return this.type === 'general'; // Required if type is 'general'
     },
   },
-);
-couponSchema.methods.isActiveCoupon = function () {
-  // return this.isActive && this.expiresAt > new Date();
-  return this.isActive && this.expiresAt > this.startDate;
-};
+  hotelId: {
+    type: mongoose.Schema.Types.ObjectId, // Hotel reference
+    ref: 'Hotel', // Reference to Hotel model
+    required: false, // Nullable
+  },
+  startDate: {
+    type: Date, // Start date for general type coupons
+    required: function () {
+      return this.type === 'general'; // Required if type is 'general'
+    },
+  },
+  endDate: {
+    type: Date, // End date for general type coupons
+    required: function () {
+      return this.type === 'general'; // Required if type is 'general'
+    },
+  },
+  customUser: [
+    {
+      userId: {
+        type: mongoose.Schema.Types.ObjectId, // User reference
+      },
+      name: {
+        type: String, // Name of the user
+      },
+    },
+  ],
+  status: {
+    type: String, // Coupon status
+    enum: ['active', 'inactive'], // Allowed values
+    default: 'active',
+  },
+});
 
-export const Coupon = mongoose.model('Coupon', couponSchema);
+// Create and export the Coupon model
+const Coupon = mongoose.model('Coupon', couponSchema);
+
+export default Coupon;

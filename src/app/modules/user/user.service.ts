@@ -21,8 +21,8 @@ import { Secret } from 'jsonwebtoken';
 import { sendMessageToWhatsapp } from '../../../shared/sendMessageToWhatsapp';
 import bcrypt from 'bcrypt';
 import { Request } from 'express';
-import { sendMessageToEmail } from '../../../shared/sendMessageToEmail';
-import { sendSms } from '../send-mail/send-sms';
+// import { sendMessageToEmail } from '../../../shared/sendMessageToEmail';
+// import { sendSms } from '../send-mail/send-sms';
 import fs from 'fs';
 import path from 'path';
 import fileUpload from 'express-fileupload';
@@ -32,22 +32,22 @@ import fileUpload from 'express-fileupload';
 //__________________________________________________________
 
 const createUser = async (payload: IUser) => {
+  // Check if email already exists
   const isEmailExist = await User.findOne({ email: payload.email });
   if (isEmailExist) {
     throw new ApiError(400, 'Email Already Exist');
   }
 
+  // Check if phone number already exists
   const isPhoneExist = await User.findOne({ phone: payload.phone });
   if (isPhoneExist) {
     throw new ApiError(400, 'Phone Number is already exist');
   }
 
-  //user id
+  // Generate user ID
   const id = GenerateUserId();
-  //verifaction code
-  const verificationCode = generateRandomFourDigitNumber();
 
-  //user data
+  // Prepare user data
   const userData = {
     id,
     name: payload.name,
@@ -56,41 +56,46 @@ const createUser = async (payload: IUser) => {
     phone: payload.phone,
     password: payload.password,
     role: payload.role,
-    verification_code: verificationCode,
+    verified_user: true, // Mark user as verified directly
   };
 
+  // Create new user
   const newUser = await User.create(userData);
 
-  //_____________________________________________________________
-  //sent message to whatsapp
-  //______________________________________________________________
+  // Generate tokens
+  const accessToken = jwtHelpers.createToken(
+    {
+      userId: newUser.id,
+      name: newUser.name,
+      userEmail: newUser.email,
+      _id: newUser._id,
+      user_verified: true,
+    },
+    config.jwt.secret as Secret,
+    config.jwt.expires_in as string,
+  );
 
-  const number = payload.phone;
+  const refreshToken = jwtHelpers.createToken(
+    {
+      userId: newUser.id,
+      name: newUser.name,
+      userEmail: newUser.email,
+      _id: newUser._id,
+    },
+    config.jwt.refresh_secret as Secret,
+    config.jwt.refresh_expires_in as string,
+  );
 
-  const message =
-    'You have successfully Registration on Fare BD ! Please check your email and completed your account verification';
-
-  const verificationMessage = `Dear Fare BD's user, Your Account Verification code is ${verificationCode} . 
-Don't share it anyone`;
-
-  const subject = `Email Verification - Fare.com.bd`;
-
-  sendMessageToWhatsapp(number as string, message);
-
-  if (!payload.email) {
-    throw new Error('Email is required');
-  }
-
-  sendMessageToEmail(payload.email, subject, verificationMessage);
-
-  const IPayload = {
-    sms: verificationMessage,
-    number: number,
-  };
-  sendSms(IPayload);
-
+  // Return the result
   return {
-    newUser,
+    accessToken,
+    refreshToken,
+    id: newUser.id,
+    name: newUser.name,
+    email: newUser.email,
+    phone: newUser.phone,
+    role: newUser.role,
+    _id: newUser._id,
   };
 };
 

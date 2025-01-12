@@ -1,21 +1,23 @@
 import { Types } from 'mongoose';
 import { IHotel } from '../hotel/hotel.interface';
-import { IRoom } from '../room/room.interface';
 import { IUser } from '../user/user.interface';
 
 export type ICoupon = {
-  hotel_id: Types.ObjectId | IHotel;
-  user_id: Types.ObjectId | IUser;
-  room_id: Types.ObjectId | IRoom;
-  code: string;
-  image: string;
-  description: string;
-  discount: number;
-  discountValue: string;
-  limited: number;
-  startDate: Date;
-  expiresAt: Date;
-  isActive: boolean;
-  title: string;
-  isActiveCoupon(): boolean;
+  hotelId?: Types.ObjectId | IHotel; // Nullable, references the Hotel model
+  customUser?: {
+    userId: Types.ObjectId | IUser;
+    name: string;
+  }[]; // Array of custom users, nullable
+  name: string; // Name of the coupon
+  type: 'defense' | 'membership' | 'general'; // Type of coupon
+  discType: 'percent' | 'fixedAmount'; // Discount type
+  discAmount: number; // Discount value
+  code?: string; // Coupon code (only for general type)
+  note?: string; // Coupon note
+  limit?: number; // Usage limit (only for general type)
+  startDate?: Date; // Validity start date (only for general type)
+  endDate?: Date; // Validity end date (only for general type)
+  description?: string; // Optional description
+  status: 'active' | 'inactive'; // Coupon status
+  isActiveCoupon(): boolean; // Method to check if the coupon is active
 };

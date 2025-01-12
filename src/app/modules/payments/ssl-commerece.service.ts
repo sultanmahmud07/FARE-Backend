@@ -91,8 +91,8 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
     const hotelName = await Hotel.findOne({ hotelId: hotelId }).select('name');
 
     const userEmail = user?.email;
-    const userName = user?.name || bookingData?.primaryContact?.name;
-    const userNumber = user?.phone || bookingData?.primaryContact?.number;
+    const userName = bookingData?.primaryContact?.name;
+    const userNumber = bookingData?.primaryContact?.number;
     const totalPrice = bookingData?.totalPrice;
     const totalBasePrice = bookingData?.totalBasePrice;
     const paybleAmount = bookingData?.paybleAmount;

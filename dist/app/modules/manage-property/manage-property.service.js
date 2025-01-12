@@ -18,7 +18,7 @@ const generateId_1 = require("../../../utils/generateId");
 const author_model_1 = require("../author/author.model");
 const blog_model_1 = require("../bloog/blog.model");
 const bookings_model_1 = require("../bookings/bookings.model");
-const coupon_model_1 = require("../coupon/coupon.model");
+const coupon_model_1 = __importDefault(require("../coupon/coupon.model"));
 const hotel_model_1 = require("../hotel/hotel.model");
 const promotion_model_1 = require("../promotion/promotion.model");
 const room_model_1 = require("../room/room.model");
@@ -66,7 +66,7 @@ const partnerAdvertisements = (id) => __awaiter(void 0, void 0, void 0, function
 });
 //!
 const coupons = (id) => __awaiter(void 0, void 0, void 0, function* () {
-    const isExist = yield coupon_model_1.Coupon.find({ hotel_id: id });
+    const isExist = yield coupon_model_1.default.find({ hotel_id: id });
     return isExist;
 });
 //!

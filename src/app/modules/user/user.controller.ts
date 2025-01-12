@@ -23,6 +23,8 @@ const createUser: RequestHandler = catchAsync(
     // httpOnly: true,
     // };
     // res.cookie('accessToken', accessToken, cookieOptions);
+    // console.log('heyyyyyyyyyy=================================', result);
+
     sendResponse(res, {
       statusCode: 200,
       success: true,

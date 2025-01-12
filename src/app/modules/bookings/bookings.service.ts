@@ -8,7 +8,7 @@
 import mongoose from 'mongoose';
 import ApiError from '../../../errors/ApiError';
 import { generateFormattedId } from '../../../utils/generateId';
-import { Coupon } from '../coupon/coupon.model';
+// import { Coupon } from '../coupon/coupon.model';
 import { ExtraService } from '../extra-service/extra-service.model';
 import { Hotel } from '../hotel/hotel.model';
 import { Room } from '../room/room.model';
@@ -53,6 +53,8 @@ const bookings = async (payload: any) => {
     address,
   } = payload;
 
+  console.log('payload =============================================', payload);
+
   const bookingId = generateFormattedId();
   const hotelId = bookingInfo.hotelId;
 
@@ -77,16 +79,17 @@ const bookings = async (payload: any) => {
   // Frontend room data
 
   const frontendRoomData = bookingInfo?.rooms;
-  // console.log(
-  //   'room info =======================================',
-  //   frontendRoomData,
-  // );
+  console.log(
+    'room info =======================================',
+    frontendRoomData,
+  );
 
   const roomData = backendRoomData.map(backendRoom => {
     const frontendRoom = frontendRoomData.find(
       // @ts-ignore
       room => room.roomId === backendRoom.roomId,
     );
+    console.log('rooooomId============================', frontendRoom.roomId);
     if (frontendRoom) {
       return {
         ...backendRoom,
@@ -104,6 +107,8 @@ const bookings = async (payload: any) => {
       return backendRoom;
     }
   });
+
+  console.log('rooom==========================================', roomData);
 
   let totalNumberOfGuest = 0;
   let totalAdults = 0;
@@ -169,7 +174,7 @@ const bookings = async (payload: any) => {
       // @ts-ignore
       totalRoomPrice += room.totalPerRoomPrice;
       // @ts-ignore
-      totalNights += room.totalDays;
+      totalNights = room.totalDays;
       //@ts-ignore
       roomQuantity += room.totalRoom;
       totalRoomBaseRate += room.roomPrice;

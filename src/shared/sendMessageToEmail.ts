@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import nodemailer from 'nodemailer';
+// import pdf from 'html-pdf';
 
 export const sendMessageToEmail = async (
   email: string,
@@ -24,8 +25,10 @@ export const sendMessageToEmail = async (
       subject: subject,
       text: message,
     };
+
     await transporter.sendMail(mailOptions);
     const info = await transporter.sendMail(mailOptions);
+    // console.log('Email sent successfully to: ',);
     console.log('Email sent:', info.response);
   } catch (error) {
     console.error('Error sending email:', error);

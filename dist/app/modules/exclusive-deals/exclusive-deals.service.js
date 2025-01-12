@@ -8,12 +8,15 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ExclusiveDealsService = void 0;
 const image_url_1 = require("../../../utils/image_url");
-const coupon_model_1 = require("../coupon/coupon.model");
+const coupon_model_1 = __importDefault(require("../coupon/coupon.model"));
 const exclusiveDeals = () => __awaiter(void 0, void 0, void 0, function* () {
-    const coupons = yield coupon_model_1.Coupon.find({});
+    const coupons = yield coupon_model_1.default.find({});
     const updatedResult = coupons.map((coupon) => {
         return Object.assign(Object.assign({}, coupon.toObject()), { image: (0, image_url_1.updateImageUrl)(coupon.image).replace(/\\/g, '/') });
     });

@@ -35,27 +35,27 @@ const jwtHelpers_1 = require("../../../helpers/jwtHelpers");
 const config_1 = __importDefault(require("../../../config"));
 const sendMessageToWhatsapp_1 = require("../../../shared/sendMessageToWhatsapp");
 const bcrypt_1 = __importDefault(require("bcrypt"));
-const sendMessageToEmail_1 = require("../../../shared/sendMessageToEmail");
-const send_sms_1 = require("../send-mail/send-sms");
+// import { sendMessageToEmail } from '../../../shared/sendMessageToEmail';
+// import { sendSms } from '../send-mail/send-sms';
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 //_________________________________________________________
 //                      create user
 //__________________________________________________________
 const createUser = (payload) => __awaiter(void 0, void 0, void 0, function* () {
+    // Check if email already exists
     const isEmailExist = yield user_model_1.default.findOne({ email: payload.email });
     if (isEmailExist) {
         throw new ApiError_1.default(400, 'Email Already Exist');
     }
+    // Check if phone number already exists
     const isPhoneExist = yield user_model_1.default.findOne({ phone: payload.phone });
     if (isPhoneExist) {
         throw new ApiError_1.default(400, 'Phone Number is already exist');
     }
-    //user id
+    // Generate user ID
     const id = (0, generateId_1.GenerateUserId)();
-    //verifaction code
-    const verificationCode = (0, generateVerificationNumber_1.generateRandomFourDigitNumber)();
-    //user data
+    // Prepare user data
     const userData = {
         id,
         name: payload.name,
@@ -64,29 +64,34 @@ const createUser = (payload) => __awaiter(void 0, void 0, void 0, function* () {
         phone: payload.phone,
         password: payload.password,
         role: payload.role,
-        verification_code: verificationCode,
+        verified_user: true, // Mark user as verified directly
     };
+    // Create new user
     const newUser = yield user_model_1.default.create(userData);
-    //_____________________________________________________________
-    //sent message to whatsapp
-    //______________________________________________________________
-    const number = payload.phone;
-    const message = 'You have successfully Registration on Fare BD ! Please check your email and completed your account verification';
-    const verificationMessage = `Dear Fare BD's user, Your Account Verification code is ${verificationCode} . 
-Don't share it anyone`;
-    const subject = `Email Verification - Fare.com.bd`;
-    (0, sendMessageToWhatsapp_1.sendMessageToWhatsapp)(number, message);
-    if (!payload.email) {
-        throw new Error('Email is required');
-    }
-    (0, sendMessageToEmail_1.sendMessageToEmail)(payload.email, subject, verificationMessage);
-    const IPayload = {
-        sms: verificationMessage,
-        number: number,
-    };
-    (0, send_sms_1.sendSms)(IPayload);
+    // Generate tokens
+    const accessToken = jwtHelpers_1.jwtHelpers.createToken({
+        userId: newUser.id,
+        name: newUser.name,
+        userEmail: newUser.email,
+        _id: newUser._id,
+        user_verified: true,
+    }, config_1.default.jwt.secret, config_1.default.jwt.expires_in);
+    const refreshToken = jwtHelpers_1.jwtHelpers.createToken({
+        userId: newUser.id,
+        name: newUser.name,
+        userEmail: newUser.email,
+        _id: newUser._id,
+    }, config_1.default.jwt.refresh_secret, config_1.default.jwt.refresh_expires_in);
+    // Return the result
     return {
-        newUser,
+        accessToken,
+        refreshToken,
+        id: newUser.id,
+        name: newUser.name,
+        email: newUser.email,
+        phone: newUser.phone,
+        role: newUser.role,
+        _id: newUser._id,
     };
 });
 //____________________________________________________________

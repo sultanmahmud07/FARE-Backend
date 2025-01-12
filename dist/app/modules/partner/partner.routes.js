@@ -54,8 +54,8 @@ router.get('/services', (0, auth_1.default)(), partnerImport_1.ExtraServiceContr
 router.post('/promotion', (0, auth_1.default)(), multer_1.promotionUpload.array('images', 20), partnerImport_1.PromotionController.createPartnerPromotion);
 router.get('/promotions', (0, auth_1.default)(), partnerImport_1.PromotionController.getPartnerPromotions);
 //! Coupon Management
-router.post('/add-coupon', multer_1.couponUpload.array('images', 2), partnerImport_1.CouponController.createCoupon);
-router.get('/coupons', partnerImport_1.CouponController.getCoupons);
+router.post('/add-coupon', partnerImport_1.CouponController.createCoupon);
+router.get('/coupons/:hotelId', partnerImport_1.CouponController.getCoupons);
 //! Accessibility management
 router.get('/accessibilities', (0, auth_1.default)(), partnerImport_1.AccessibilityController.accessibilities);
 router.post('/accessibility/title', (0, auth_1.default)(), partnerImport_1.AccessibilityController.insertIntoDB);
@@ -77,6 +77,7 @@ router.get('/location/country', (0, auth_1.default)(), partnerImport_1.LocationC
 router.post('/create-location', (0, auth_1.default)(), (0, partnerImport_1.validateRequest)(partnerImport_1.LocationValidation.createLocation), partnerImport_1.LocationController.insertIntoDB);
 //! Room Facilities
 router.get('/room-facilities', (0, auth_1.default)(), partnerImport_1.RoomFacilityController.getAllRoomFacilities);
+router.get('/users', (0, auth_1.default)(), partnerImport_1.UserController.getAllUsers);
 //! NearBy and information
 router.post('/add-nearBy', (0, auth_1.default)(), partnerImport_1.NearByController.adNearBy);
 router.post('/add-information', (0, auth_1.default)(), partnerImport_1.InformationController.adInformation);

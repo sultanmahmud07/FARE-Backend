@@ -4,7 +4,7 @@ import { IAuthor } from '../author/author.interface';
 import { Author } from '../author/author.model';
 import { Blog } from '../bloog/blog.model';
 import { Booking } from '../bookings/bookings.model';
-import { Coupon } from '../coupon/coupon.model';
+import Coupon from '../coupon/coupon.model';
 import { Hotel } from '../hotel/hotel.model';
 import { AdminPromotion, PartnerPromotion } from '../promotion/promotion.model';
 import { Room } from '../room/room.model';
