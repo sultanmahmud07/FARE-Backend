@@ -146,7 +146,9 @@ router.get('/promotions', auth(), PromotionController.getPartnerPromotions);
 //! Coupon Management
 router.post('/add-coupon', CouponController.createCoupon);
 router.get('/coupons/:hotelId', CouponController.getCoupons);
-
+router.delete('/delete-coupon/:id', CouponController.deleteCoupon);
+router.get('/get-coupon/:id', CouponController.getCouponById);
+router.patch('/update-coupon/:id', CouponController.updateCoupon);
 //! Accessibility management
 router.get('/accessibilities', auth(), AccessibilityController.accessibilities);
 router.post(
@@ -406,7 +408,7 @@ router.delete(
   PromotionController.deletePartnerPromotion,
 );
 //! Coupon ids
-router.patch('/coupon/:id', CouponController.updateCoupon);
+// router.patch('/coupon/:id', CouponController.updateCoupon);
 
 //! Blog Management with ids
 router.patch('/blog-category/:id', auth(), BlogController.updateBlogCategory);

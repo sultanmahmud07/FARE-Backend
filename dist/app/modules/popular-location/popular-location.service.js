@@ -34,8 +34,6 @@ const fs_1 = __importDefault(require("fs"));
 //!
 const insertIntoDB = (req) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        console.log('Request Files:', req.files);
-        console.log('Request Body:', req.body);
         // Validate uploaded files
         if (!req.files || !('images' in req.files)) {
             throw new Error('Images not found in the uploaded files');

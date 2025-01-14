@@ -12,9 +12,6 @@ import fs from 'fs';
 //!
 const insertIntoDB = async (req: Request): Promise<any> => {
   try {
-    console.log('Request Files:', req.files);
-    console.log('Request Body:', req.body);
-
     // Validate uploaded files
     if (!req.files || !('images' in req.files)) {
       throw new Error('Images not found in the uploaded files');

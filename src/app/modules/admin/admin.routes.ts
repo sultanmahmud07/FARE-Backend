@@ -311,12 +311,12 @@ router.delete(
 );
 
 //! Popular location ids
-router.patch(
-  '/popular-location/:id',
-  // auth(),
-  // validateRequest(PopularLocationValidation.update),
-  PopularLocationController.updatePopularLocation,
-);
+// router.patch(
+//   '/popular-location/:id',
+//   // auth(),
+//   // validateRequest(PopularLocationValidation.update),
+//   PopularLocationController.updatePopularLocation,
+// );
 
 router.delete(
   '/popular-location/:id',

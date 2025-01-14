@@ -8,7 +8,7 @@
 import mongoose from 'mongoose';
 import ApiError from '../../../errors/ApiError';
 import { generateFormattedId } from '../../../utils/generateId';
-// import { Coupon } from '../coupon/coupon.model';
+import Coupon from '../coupon/coupon.model';
 import { ExtraService } from '../extra-service/extra-service.model';
 import { Hotel } from '../hotel/hotel.model';
 import { Room } from '../room/room.model';
@@ -32,7 +32,16 @@ import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
 import { Author } from '../author/author.model';
 // import { ExtraService } from '../extra-service/extra-service.model';
 import { sendSms } from '../send-mail/send-sms';
+import * as fs from 'fs';
+import path from 'path';
 // import { log } from 'console';
+
+const uploadDirectory = path.join(process.cwd(), 'uploads/coupons');
+
+// Ensure upload directory exists
+if (!fs.existsSync(uploadDirectory)) {
+  fs.mkdirSync(uploadDirectory, { recursive: true });
+}
 
 //----------------------------------------------
 // add booking
@@ -50,10 +59,45 @@ const bookings = async (payload: any) => {
     check_in_date,
     discountAmount,
     services,
+    couponID,
+    docForCoupon,
     address,
   } = payload;
 
-  console.log('payload =============================================', payload);
+  // console.log('payload =============================================', payload);
+  let discDoc = null;
+
+  // const couponID = '6784fe6b4fdf10105c831ff9';
+  const coupon = await Coupon.findById(couponID);
+  if (coupon && docForCoupon) {
+    // Validate base64 string
+    const base64Pattern =
+      /^data:(image\/jpeg|image\/png|application\/pdf);base64,/;
+    if (!base64Pattern.test(docForCoupon)) {
+      throw new Error(
+        'Invalid file format. Only JPEG, PNG, or PDF files are allowed.',
+      );
+    }
+
+    // Extract MIME type and base64 data
+    const matches = docForCoupon.match(base64Pattern);
+    const mimeType = matches[1]; // e.g., image/jpeg
+    const base64Data = docForCoupon.replace(base64Pattern, '');
+
+    // Generate a unique filename
+    const extension = mimeType.split('/')[1]; // e.g., jpeg
+    const uniqueFilename = `FARE.BD-Coupon-Doc-${Date.now()}.${extension}`;
+    const filePath = path.join(uploadDirectory, uniqueFilename);
+
+    // Decode base64 and save the file
+    const buffer = Buffer.from(base64Data, 'base64');
+    await fs.promises.writeFile(filePath, buffer);
+
+    console.log('File saved at:', filePath);
+
+    // Set the file path for further processing
+    discDoc = `/uploads/coupons/${uniqueFilename}`;
+  }
 
   const bookingId = generateFormattedId();
   const hotelId = bookingInfo.hotelId;
@@ -70,26 +114,39 @@ const bookings = async (payload: any) => {
 
   // backend room data
 
-  const backendRoomData = rooms.map(room => ({
-    roomId: room.roomId,
-    roomName: room?.title,
-    roomPrice: room?.basePrice,
-  }));
+  const backendRoomData = rooms.map(room => {
+    let roomPrice = room?.basePrice; // Default to the base price
 
+    // Check if any availability date matches the check-in date
+    const matchingAvailability = room.availability.find(
+      avail => avail['availableDate'] === check_in_date,
+    );
+
+    // If a match is found, use the basePrices from the matching availability
+    if (matchingAvailability) {
+      roomPrice = matchingAvailability['basePrices'];
+    }
+
+    return {
+      roomId: room.roomId,
+      roomName: room?.title,
+      roomPrice: roomPrice, // Updated room price
+    };
+  });
   // Frontend room data
 
   const frontendRoomData = bookingInfo?.rooms;
-  console.log(
-    'room info =======================================',
-    frontendRoomData,
-  );
+  // console.log(
+  //   'room info =======================================',
+  //   frontendRoomData,
+  // );
 
   const roomData = backendRoomData.map(backendRoom => {
     const frontendRoom = frontendRoomData.find(
       // @ts-ignore
       room => room.roomId === backendRoom.roomId,
     );
-    console.log('rooooomId============================', frontendRoom.roomId);
+    // console.log('rooooomId============================', frontendRoom.roomId);
     if (frontendRoom) {
       return {
         ...backendRoom,
@@ -180,8 +237,17 @@ const bookings = async (payload: any) => {
       totalRoomBaseRate += room.roomPrice;
     });
 
-    const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
     const totalBasePrice = totalRoomBaseRate * totalNights;
+    if (coupon) {
+      if (coupon.discType === 'percent') {
+        totalRoomPrice =
+          totalBasePrice - (totalBasePrice * coupon.discAmount) / 100;
+      } else if (coupon.discType === 'fixedAmount') {
+        totalRoomPrice = totalBasePrice - coupon.discAmount;
+      }
+    }
+    const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
+
     const paybleAmount = Math.ceil(totalPrice / 2);
     const dueAmount = totalPrice - paybleAmount;
 
@@ -226,6 +292,8 @@ const bookings = async (payload: any) => {
       totalNumberOfGuest,
       totalNights,
       roomQuantity,
+      couponID,
+      discDoc,
       address,
     };
 

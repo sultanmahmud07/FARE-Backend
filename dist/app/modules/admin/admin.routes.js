@@ -120,10 +120,12 @@ router.delete('/delete-hotel-facility/:id', (0, auth_1.default)(), adminImports_
 router.delete('/delete-hotel-facility-item/:id', (0, auth_1.default)(), adminImports_1.HotelFacilityController.deleteHotelFacilityItem);
 router.delete('/delete-location/:id', (0, auth_1.default)(), adminImports_1.LocationController.deleteLocation);
 //! Popular location ids
-router.patch('/popular-location/:id', 
-// auth(),
-// validateRequest(PopularLocationValidation.update),
-adminImports_1.PopularLocationController.updatePopularLocation);
+// router.patch(
+//   '/popular-location/:id',
+//   // auth(),
+//   // validateRequest(PopularLocationValidation.update),
+//   PopularLocationController.updatePopularLocation,
+// );
 router.delete('/popular-location/:id', (0, auth_1.default)(), adminImports_1.PopularLocationController.deletePopularLocation);
 //! Location IDS
 router.get('/location/:id', (0, auth_1.default)(), adminImports_1.LocationController.getLocationById);

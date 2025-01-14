@@ -540,18 +540,34 @@ const updateAvailability = async (payload: Partial<IRoomAvailability>) => {
 
     return updatedAvailability;
   } else {
-    await asyncForEach(availableDate, async (date: any) => {
+    if (Array.isArray(availableDate)) {
+      await asyncForEach(availableDate, async (date: any) => {
+        const newData = {
+          price,
+          available,
+          availableDate: date,
+          discValues,
+          basePrices,
+          room_id,
+        };
+        // @ts-ignore
+        checkRoom.availability.push(newData);
+      });
+    } else if (availableDate) {
+      // Handle the case where availableDate is a single string
       const newData = {
         price,
         available,
-        availableDate: date,
+        availableDate,
         discValues,
         basePrices,
         room_id,
       };
-      //@ts-ignore
+      // @ts-ignore
       checkRoom.availability.push(newData);
-    });
+    } else {
+      console.error('availableDate is undefined or invalid');
+    }
 
     await checkRoom.save();
 

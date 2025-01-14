@@ -56,6 +56,9 @@ router.get('/promotions', (0, auth_1.default)(), partnerImport_1.PromotionContro
 //! Coupon Management
 router.post('/add-coupon', partnerImport_1.CouponController.createCoupon);
 router.get('/coupons/:hotelId', partnerImport_1.CouponController.getCoupons);
+router.delete('/delete-coupon/:id', partnerImport_1.CouponController.deleteCoupon);
+router.get('/get-coupon/:id', partnerImport_1.CouponController.getCouponById);
+router.patch('/update-coupon/:id', partnerImport_1.CouponController.updateCoupon);
 //! Accessibility management
 router.get('/accessibilities', (0, auth_1.default)(), partnerImport_1.AccessibilityController.accessibilities);
 router.post('/accessibility/title', (0, auth_1.default)(), partnerImport_1.AccessibilityController.insertIntoDB);
@@ -166,7 +169,7 @@ router.patch('/promotion/:id', (0, auth_1.default)(), multer_1.profileUpload.arr
 router.get('/promotion/:id', (0, auth_1.default)(), partnerImport_1.PromotionController.getPartnerPromotionBySide);
 router.delete('/promotion/:id', (0, auth_1.default)(), partnerImport_1.PromotionController.deletePartnerPromotion);
 //! Coupon ids
-router.patch('/coupon/:id', partnerImport_1.CouponController.updateCoupon);
+// router.patch('/coupon/:id', CouponController.updateCoupon);
 //! Blog Management with ids
 router.patch('/blog-category/:id', (0, auth_1.default)(), partnerImport_1.BlogController.updateBlogCategory);
 router.patch('/blog/:id', (0, auth_1.default)(), partnerImport_1.BlogController.updateBlog);

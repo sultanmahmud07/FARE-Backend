@@ -51,8 +51,8 @@ export type IRoomFilters = {
 };
 export type IRoomAvailability = {
   room_id: Types.ObjectId;
-  availableDate: [];
-  price: string;
+  availableDate: string;
+  price: number;
   available?: number;
   basePrices: number;
   discValues: number;

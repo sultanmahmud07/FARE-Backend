@@ -18,3 +18,4 @@ export { PolicyController } from '../policy/policy.controller';
 export { AccessibilityController } from '../accessiblity/accessiblity.controller';
 export { InformationController } from '../importants-information/importants-information.controller';
 export { ExtraServiceController } from '../extra-service/extra-service.controller';
+export { CouponController } from '../coupon/coupon.controller';

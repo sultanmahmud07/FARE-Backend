@@ -29,7 +29,7 @@ const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
 const coupon_model_1 = __importDefault(require("./coupon.model"));
 const node_schedule_1 = __importDefault(require("node-schedule"));
 const createCoupon = (req) => __awaiter(void 0, void 0, void 0, function* () {
-    const { name, type, discType, discAmount, code, note, limit, hotelId, startDate, endDate, customUser, status, } = req.body;
+    const { name, type, discType, discAmount, code, note, limit, hotelId, startDate, endDate, customUser, status, isDisplay, } = req.body;
     // if (['defense'].includes(type)) {
     //   if (
     //     code ||
@@ -57,6 +57,7 @@ const createCoupon = (req) => __awaiter(void 0, void 0, void 0, function* () {
         endDate,
         customUser,
         status,
+        isDisplay,
     });
     // Save the coupon to the database
     const savedCoupon = yield newCoupon.save();

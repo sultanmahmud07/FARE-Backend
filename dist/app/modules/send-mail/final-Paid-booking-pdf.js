@@ -363,6 +363,7 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
                     <li>Hotel Name:</li>
                     <li>Number of Guests:</li>
                     <li>Booked By:</li>
+                    <li><p>${(paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.coupon) && 'Coupon Used: '}</p>
                   </ul>
                 </td>
                 <td class="res-value">
@@ -375,6 +376,7 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.hotelName}</p>
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.number_of_guests}</p>
                   <p>${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.userName}</p>
+                  <p>${(paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.coupon) && (paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.coupon)}</p>
                 </td>
               </tr>
             </table>

@@ -2,53 +2,55 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Booking = void 0;
 const mongoose_1 = require("mongoose");
-const primaryContactSchema = new mongoose_1.Schema({
-    name: {
-        type: String,
-        required: true,
-    },
-    number: {
-        type: String,
-        required: true,
-    },
-});
-const childDataSchema = new mongoose_1.Schema({
-    name: {
-        type: String,
-        // required: true,
-    },
-    age: {
-        type: Number,
-        // required: true,
-    },
-});
-const roomSchema = new mongoose_1.Schema({
-    childData: [childDataSchema],
-    room: {
-        type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'Room',
-        required: true,
-    },
-    adults: [String],
-});
-const serviceSchema = new mongoose_1.Schema({
-    title: {
-        type: String,
-        required: true,
-    },
-    price: {
-        type: Number,
-        required: true,
-    },
-    service_id: {
-        type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'ExtraService',
-    },
-    status: {
-        type: Boolean,
-        default: true,
-    },
-});
+// import { IBookings } from './bookings.interface';
+// import { string } from 'zod';
+// const primaryContactSchema = new Schema({
+//   name: {
+//     type: String,
+//     required: true,
+//   },
+//   number: {
+//     type: String,
+//     required: true,
+//   },
+// });
+// const childDataSchema = new Schema({
+//   name: {
+//     type: String,
+//     // required: true,
+//   },
+//   age: {
+//     type: Number,
+//     // required: true,
+//   },
+// });
+// const roomSchema = new Schema({
+//   childData: [childDataSchema],
+//   room: {
+//     type: Schema.Types.ObjectId,
+//     ref: 'Room',
+//     required: true,
+//   },
+//   adults: [String],
+// });
+// const serviceSchema = new Schema({
+//   title: {
+//     type: String,
+//     required: true,
+//   },
+//   price: {
+//     type: Number,
+//     required: true,
+//   },
+//   service_id: {
+//     type: Schema.Types.ObjectId,
+//     ref: 'ExtraService',
+//   },
+//   status: {
+//     type: Boolean,
+//     default: true,
+//   },
+// });
 // const bookingSchema = new Schema<IBookings>(
 // {
 // orderId: {
@@ -143,7 +145,10 @@ const bookingSchema = new mongoose_1.Schema({
     bookingId: { type: String, required: true },
     check_in_date: { type: String, required: true },
     check_out_date: { type: String, required: true },
-    couponCode: { type: String, required: false },
+    couponID: { type: String },
+    discDoc: {
+        type: String,
+    },
     discountAmount: {
         type: Number,
         // required: true,

@@ -47,18 +47,20 @@ const popularLocationByAdmin = (0, catchasync_1.default)((req, res) => __awaiter
     });
 }));
 //!
-const updatePopularLocation = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    // const id = req.params.id;
-    // const data = req.body;
-    console.log(req, 'file.....');
-    // const result = await PopularLocationService.updatePopularLocation(id, data);
-    // sendResponse<IPopularLocation>(res, {
-    // statusCode: 200,
-    // success: true,
-    // message: 'Popular Location updated successfully',
-    // data: result,
-    // });
-}));
+// const updatePopularLocation = catchAsync(
+//   async (req: Request, res: Response) => {
+//     // const id = req.params.id;
+//     // const data = req.body;
+//     console.log(req, 'file.....');
+//     // const result = await PopularLocationService.updatePopularLocation(id, data);
+//     // sendResponse<IPopularLocation>(res, {
+//     // statusCode: 200,
+//     // success: true,
+//     // message: 'Popular Location updated successfully',
+//     // data: result,
+//     // });
+//   },
+// );
 //!
 const deletePopularLocation = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const id = req.params.id;
@@ -74,7 +76,7 @@ const deletePopularLocation = (0, catchasync_1.default)((req, res) => __awaiter(
 exports.PopularLocationController = {
     insertIntoDB,
     popularLocations,
-    updatePopularLocation,
+    // updatePopularLocation,
     deletePopularLocation,
     popularLocationByAdmin,
 };

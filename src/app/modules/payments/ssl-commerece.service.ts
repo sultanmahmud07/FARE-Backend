@@ -25,6 +25,7 @@ import { generatePDFAndSendViaWhatsApp } from '../../../shared/generateSendPdfWh
 import { generateSendPdfToEmail } from '../../../shared/generatePdfSendEmail';
 import { Author } from '../author/author.model';
 import { ExtraService } from '../extra-service/extra-service.model';
+import Coupon from '../coupon/coupon.model';
 //! Payment initiate
 const initPayment = async (data: string) => {
   //@ts-ignore
@@ -89,7 +90,9 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
     const bookingId = bookingData?.bookingId;
     const hotelId = bookingData?.BookedRoomdata?.hotelId;
     const hotelName = await Hotel.findOne({ hotelId: hotelId }).select('name');
-
+    const coupon = await Coupon.findById(bookingData?.couponID)
+      .select('name')
+      .lean();
     const userEmail = user?.email;
     const userName = bookingData?.primaryContact?.name;
     const userNumber = bookingData?.primaryContact?.number;
@@ -171,6 +174,7 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
               paybleAmount,
               dueAmount,
               date,
+              coupon,
               // @ts-ignore
               hotelName: hotelName?.name,
               services: extraServices,

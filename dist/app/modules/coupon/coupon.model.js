@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = __importDefault(require("mongoose"));
+// import { string } from 'zod';
 // Define the Coupon schema
 const couponSchema = new mongoose_1.default.Schema({
     name: {
@@ -46,13 +47,13 @@ const couponSchema = new mongoose_1.default.Schema({
         required: false, // Nullable
     },
     startDate: {
-        type: Date,
+        type: String,
         required: function () {
             return this.type === 'general'; // Required if type is 'general'
         },
     },
     endDate: {
-        type: Date,
+        type: String,
         required: function () {
             return this.type === 'general'; // Required if type is 'general'
         },
@@ -71,6 +72,10 @@ const couponSchema = new mongoose_1.default.Schema({
         type: String,
         enum: ['active', 'inactive'],
         default: 'active',
+    },
+    isDisplay: {
+        type: Boolean,
+        default: true,
     },
 });
 // Create and export the Coupon model

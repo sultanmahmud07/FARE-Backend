@@ -18,7 +18,8 @@ export type IBookings = {
   orderId: string;
   primaryContact: IContact;
   rooms?: [];
-  couponCode: string;
+  couponID: string;
+  discDoc: string;
   services: IService[];
   orderBy: number;
   check_in_date: string;

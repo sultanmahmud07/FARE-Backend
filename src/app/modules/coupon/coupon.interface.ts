@@ -15,9 +15,10 @@ export type ICoupon = {
   code?: string; // Coupon code (only for general type)
   note?: string; // Coupon note
   limit?: number; // Usage limit (only for general type)
-  startDate?: Date; // Validity start date (only for general type)
-  endDate?: Date; // Validity end date (only for general type)
+  startDate?: string; // Validity start date (only for general type)
+  endDate?: string; // Validity end date (only for general type)
   description?: string; // Optional description
   status: 'active' | 'inactive'; // Coupon status
+  isDisplay: boolean;
   isActiveCoupon(): boolean; // Method to check if the coupon is active
 };

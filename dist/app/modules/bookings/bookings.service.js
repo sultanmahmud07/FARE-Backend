@@ -5,6 +5,29 @@
 /* eslint-disable no-console */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/ban-ts-comment */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -33,7 +56,7 @@ exports.BookingService = void 0;
 const mongoose_1 = __importDefault(require("mongoose"));
 const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
 const generateId_1 = require("../../../utils/generateId");
-// import { Coupon } from '../coupon/coupon.model';
+const coupon_model_1 = __importDefault(require("../coupon/coupon.model"));
 const extra_service_model_1 = require("../extra-service/extra-service.model");
 const hotel_model_1 = require("../hotel/hotel.model");
 const room_model_1 = require("../room/room.model");
@@ -49,14 +72,45 @@ const final_unpaid_booking_pdf_1 = require("../send-mail/final-unpaid-booking-pd
 const final_cancel_booking_pdf_1 = require("../send-mail/final-cancel-booking-pdf");
 // import { ExtraService } from '../extra-service/extra-service.model';
 const send_sms_1 = require("../send-mail/send-sms");
+const fs = __importStar(require("fs"));
+const path_1 = __importDefault(require("path"));
 // import { log } from 'console';
+const uploadDirectory = path_1.default.join(process.cwd(), 'uploads/coupons');
+// Ensure upload directory exists
+if (!fs.existsSync(uploadDirectory)) {
+    fs.mkdirSync(uploadDirectory, { recursive: true });
+}
 //----------------------------------------------
 // add booking
 //----------------------------------------------
 const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     var _a, _b, _c, _d;
-    const { status, request, bookingInfo, userId, primaryContact, couponCode, check_out_date, check_in_date, discountAmount, services, address, } = payload;
-    console.log('payload =============================================', payload);
+    const { status, request, bookingInfo, userId, primaryContact, couponCode, check_out_date, check_in_date, discountAmount, services, couponID, docForCoupon, address, } = payload;
+    // console.log('payload =============================================', payload);
+    let discDoc = null;
+    // const couponID = '6784fe6b4fdf10105c831ff9';
+    const coupon = yield coupon_model_1.default.findById(couponID);
+    if (coupon && docForCoupon) {
+        // Validate base64 string
+        const base64Pattern = /^data:(image\/jpeg|image\/png|application\/pdf);base64,/;
+        if (!base64Pattern.test(docForCoupon)) {
+            throw new Error('Invalid file format. Only JPEG, PNG, or PDF files are allowed.');
+        }
+        // Extract MIME type and base64 data
+        const matches = docForCoupon.match(base64Pattern);
+        const mimeType = matches[1]; // e.g., image/jpeg
+        const base64Data = docForCoupon.replace(base64Pattern, '');
+        // Generate a unique filename
+        const extension = mimeType.split('/')[1]; // e.g., jpeg
+        const uniqueFilename = `FARE.BD-Coupon-Doc-${Date.now()}.${extension}`;
+        const filePath = path_1.default.join(uploadDirectory, uniqueFilename);
+        // Decode base64 and save the file
+        const buffer = Buffer.from(base64Data, 'base64');
+        yield fs.promises.writeFile(filePath, buffer);
+        console.log('File saved at:', filePath);
+        // Set the file path for further processing
+        discDoc = `/uploads/coupons/${uniqueFilename}`;
+    }
     const bookingId = (0, generateId_1.generateFormattedId)();
     const hotelId = bookingInfo.hotelId;
     const serviceId = services === null || services === void 0 ? void 0 : services.map((service) => service === null || service === void 0 ? void 0 : service.service_id);
@@ -65,19 +119,31 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     const hotel = yield hotel_model_1.Hotel.find({ hotelId });
     const rooms = yield room_model_1.Room.find({ roomId: { $in: roomIds } });
     // backend room data
-    const backendRoomData = rooms.map(room => ({
-        roomId: room.roomId,
-        roomName: room === null || room === void 0 ? void 0 : room.title,
-        roomPrice: room === null || room === void 0 ? void 0 : room.basePrice,
-    }));
+    const backendRoomData = rooms.map(room => {
+        let roomPrice = room === null || room === void 0 ? void 0 : room.basePrice; // Default to the base price
+        // Check if any availability date matches the check-in date
+        const matchingAvailability = room.availability.find(avail => avail['availableDate'] === check_in_date);
+        // If a match is found, use the basePrices from the matching availability
+        if (matchingAvailability) {
+            roomPrice = matchingAvailability['basePrices'];
+        }
+        return {
+            roomId: room.roomId,
+            roomName: room === null || room === void 0 ? void 0 : room.title,
+            roomPrice: roomPrice, // Updated room price
+        };
+    });
     // Frontend room data
     const frontendRoomData = bookingInfo === null || bookingInfo === void 0 ? void 0 : bookingInfo.rooms;
-    console.log('room info =======================================', frontendRoomData);
+    // console.log(
+    //   'room info =======================================',
+    //   frontendRoomData,
+    // );
     const roomData = backendRoomData.map(backendRoom => {
         const frontendRoom = frontendRoomData.find(
         // @ts-ignore
         room => room.roomId === backendRoom.roomId);
-        console.log('rooooomId============================', frontendRoom.roomId);
+        // console.log('rooooomId============================', frontendRoom.roomId);
         if (frontendRoom) {
             return Object.assign(Object.assign({}, backendRoom), { totalRoom: frontendRoom.totalRoom, totalDays: frontendRoom.totalDays, totalAdult: frontendRoom.total_adult, totalChild: frontendRoom.total_child, totalGuest: frontendRoom.total_adult + frontendRoom.total_child, totalPerRoomPrice: frontendRoom.totalDays *
                     frontendRoom.totalRoom *
@@ -140,8 +206,17 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             roomQuantity += room.totalRoom;
             totalRoomBaseRate += room.roomPrice;
         });
-        const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
         const totalBasePrice = totalRoomBaseRate * totalNights;
+        if (coupon) {
+            if (coupon.discType === 'percent') {
+                totalRoomPrice =
+                    totalBasePrice - (totalBasePrice * coupon.discAmount) / 100;
+            }
+            else if (coupon.discType === 'fixedAmount') {
+                totalRoomPrice = totalBasePrice - coupon.discAmount;
+            }
+        }
+        const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
         const paybleAmount = Math.ceil(totalPrice / 2);
         const dueAmount = totalPrice - paybleAmount;
         // const coupon = await Coupon.findOne({ code: couponCode }).session(session);
@@ -182,6 +257,8 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
             totalNumberOfGuest,
             totalNights,
             roomQuantity,
+            couponID,
+            discDoc,
             address,
         };
         const checkInDate = check_in_date;

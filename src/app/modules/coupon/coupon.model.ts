@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { ICoupon } from '../coupon/coupon.interface';
+// import { string } from 'zod';
 
 // Define the Coupon schema
 const couponSchema = new mongoose.Schema<ICoupon>({
@@ -43,13 +44,13 @@ const couponSchema = new mongoose.Schema<ICoupon>({
     required: false, // Nullable
   },
   startDate: {
-    type: Date, // Start date for general type coupons
+    type: String, // Start date for general type coupons
     required: function () {
       return this.type === 'general'; // Required if type is 'general'
     },
   },
   endDate: {
-    type: Date, // End date for general type coupons
+    type: String, // End date for general type coupons
     required: function () {
       return this.type === 'general'; // Required if type is 'general'
     },
@@ -68,6 +69,10 @@ const couponSchema = new mongoose.Schema<ICoupon>({
     type: String, // Coupon status
     enum: ['active', 'inactive'], // Allowed values
     default: 'active',
+  },
+  isDisplay: {
+    type: Boolean,
+    default: true,
   },
 });
 

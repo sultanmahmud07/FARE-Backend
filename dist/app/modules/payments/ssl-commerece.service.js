@@ -35,6 +35,7 @@ const generateSendPdfWhatsapp_1 = require("../../../shared/generateSendPdfWhatsa
 const generatePdfSendEmail_1 = require("../../../shared/generatePdfSendEmail");
 const author_model_1 = require("../author/author.model");
 const extra_service_model_1 = require("../extra-service/extra-service.model");
+const coupon_model_1 = __importDefault(require("../coupon/coupon.model"));
 //! Payment initiate
 const initPayment = (data) => __awaiter(void 0, void 0, void 0, function* () {
     //@ts-ignore
@@ -87,6 +88,9 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
         const bookingId = bookingData === null || bookingData === void 0 ? void 0 : bookingData.bookingId;
         const hotelId = (_a = bookingData === null || bookingData === void 0 ? void 0 : bookingData.BookedRoomdata) === null || _a === void 0 ? void 0 : _a.hotelId;
         const hotelName = yield hotel_model_1.Hotel.findOne({ hotelId: hotelId }).select('name');
+        const coupon = yield coupon_model_1.default.findById(bookingData === null || bookingData === void 0 ? void 0 : bookingData.couponID)
+            .select('name')
+            .lean();
         const userEmail = user === null || user === void 0 ? void 0 : user.email;
         const userName = (_b = bookingData === null || bookingData === void 0 ? void 0 : bookingData.primaryContact) === null || _b === void 0 ? void 0 : _b.name;
         const userNumber = (_c = bookingData === null || bookingData === void 0 ? void 0 : bookingData.primaryContact) === null || _c === void 0 ? void 0 : _c.number;
@@ -152,6 +156,7 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
                             paybleAmount,
                             dueAmount,
                             date,
+                            coupon,
                             // @ts-ignore
                             hotelName: hotelName === null || hotelName === void 0 ? void 0 : hotelName.name,
                             services: extraServices,

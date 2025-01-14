@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ExtraServiceController = exports.InformationController = exports.AccessibilityController = exports.PolicyController = exports.NearByController = exports.SubscribeController = exports.SSLController = exports.TransactionController = exports.BlogController = exports.PopularLocationController = exports.LocationController = exports.FaqController = exports.ReviewController = exports.ExclusiveDealsController = exports.RoomController = exports.HotelController = exports.BookingController = exports.UserValidation = exports.validateRequest = exports.UserController = void 0;
+exports.CouponController = exports.ExtraServiceController = exports.InformationController = exports.AccessibilityController = exports.PolicyController = exports.NearByController = exports.SubscribeController = exports.SSLController = exports.TransactionController = exports.BlogController = exports.PopularLocationController = exports.LocationController = exports.FaqController = exports.ReviewController = exports.ExclusiveDealsController = exports.RoomController = exports.HotelController = exports.BookingController = exports.UserValidation = exports.validateRequest = exports.UserController = void 0;
 var user_controller_1 = require("./user.controller");
 Object.defineProperty(exports, "UserController", { enumerable: true, get: function () { return user_controller_1.UserController; } });
 var validateRequest_1 = require("../../middlewares/validateRequest");
@@ -41,3 +41,5 @@ var importants_information_controller_1 = require("../importants-information/imp
 Object.defineProperty(exports, "InformationController", { enumerable: true, get: function () { return importants_information_controller_1.InformationController; } });
 var extra_service_controller_1 = require("../extra-service/extra-service.controller");
 Object.defineProperty(exports, "ExtraServiceController", { enumerable: true, get: function () { return extra_service_controller_1.ExtraServiceController; } });
+var coupon_controller_1 = require("../coupon/coupon.controller");
+Object.defineProperty(exports, "CouponController", { enumerable: true, get: function () { return coupon_controller_1.CouponController; } });

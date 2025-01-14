@@ -21,6 +21,7 @@ const createCoupon = async (req: Request) => {
     endDate,
     customUser,
     status,
+    isDisplay,
   } = req.body;
 
   // if (['defense'].includes(type)) {
@@ -51,6 +52,7 @@ const createCoupon = async (req: Request) => {
     endDate,
     customUser,
     status,
+    isDisplay,
   });
 
   // Save the coupon to the database

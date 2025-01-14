@@ -20,6 +20,7 @@ import {
   AccessibilityController,
   InformationController,
   ExtraServiceController,
+  CouponController,
 } from './user.imports';
 
 // import { profileUpload } from '../../../utils/multer';
@@ -52,6 +53,10 @@ router.get('/blogs', BlogController.getBlogs);
 router.get('/popular-locations', PopularLocationController.popularLocations);
 //! Booking
 router.post('/booking', BookingController.bookings);
+
+//Discount Coupon
+router.get('/coupons/:hotelId', CouponController.getCouponsByUser);
+router.post('/validate-coupon', CouponController.validateCoupon);
 
 //! Reviews
 router.post('/add-review', ReviewController.addReview);

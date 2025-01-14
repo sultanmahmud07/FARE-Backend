@@ -441,18 +441,36 @@ const updateAvailability = (payload) => __awaiter(void 0, void 0, void 0, functi
         return updatedAvailability;
     }
     else {
-        yield (0, asyncForEach_1.asyncForEach)(availableDate, (date) => __awaiter(void 0, void 0, void 0, function* () {
+        if (Array.isArray(availableDate)) {
+            yield (0, asyncForEach_1.asyncForEach)(availableDate, (date) => __awaiter(void 0, void 0, void 0, function* () {
+                const newData = {
+                    price,
+                    available,
+                    availableDate: date,
+                    discValues,
+                    basePrices,
+                    room_id,
+                };
+                // @ts-ignore
+                checkRoom.availability.push(newData);
+            }));
+        }
+        else if (availableDate) {
+            // Handle the case where availableDate is a single string
             const newData = {
                 price,
                 available,
-                availableDate: date,
+                availableDate,
                 discValues,
                 basePrices,
                 room_id,
             };
-            //@ts-ignore
+            // @ts-ignore
             checkRoom.availability.push(newData);
-        }));
+        }
+        else {
+            console.error('availableDate is undefined or invalid');
+        }
         yield checkRoom.save();
         return checkRoom;
     }

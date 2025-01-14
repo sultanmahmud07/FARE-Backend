@@ -25,6 +25,9 @@ router.get('/blogs', user_imports_1.BlogController.getBlogs);
 router.get('/popular-locations', user_imports_1.PopularLocationController.popularLocations);
 //! Booking
 router.post('/booking', user_imports_1.BookingController.bookings);
+//Discount Coupon
+router.get('/coupons/:hotelId', user_imports_1.CouponController.getCouponsByUser);
+router.post('/validate-coupon', user_imports_1.CouponController.validateCoupon);
 //! Reviews
 router.post('/add-review', user_imports_1.ReviewController.addReview);
 router.get('/reviews', user_imports_1.ReviewController.reviews);

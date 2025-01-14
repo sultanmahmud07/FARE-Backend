@@ -363,6 +363,7 @@ export const bookingPaidPDF = (
                     <li>Hotel Name:</li>
                     <li>Number of Guests:</li>
                     <li>Booked By:</li>
+                    <li><p>${paidBookingInfo?.coupon && 'Coupon Used: '}</p>
                   </ul>
                 </td>
                 <td class="res-value">
@@ -375,6 +376,7 @@ export const bookingPaidPDF = (
                   <p>${paidBookingInfo?.hotelName}</p>
                   <p>${paidBookingInfo?.number_of_guests}</p>
                   <p>${paidBookingInfo?.userName}</p>
+                  <p>${paidBookingInfo?.coupon && paidBookingInfo?.coupon}</p>
                 </td>
               </tr>
             </table>
