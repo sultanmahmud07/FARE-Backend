@@ -156,7 +156,7 @@ const successRoutes = (data, res) => __awaiter(void 0, void 0, void 0, function*
                             paybleAmount,
                             dueAmount,
                             date,
-                            coupon,
+                            coupon: coupon === null || coupon === void 0 ? void 0 : coupon.name,
                             // @ts-ignore
                             hotelName: hotelName === null || hotelName === void 0 ? void 0 : hotelName.name,
                             services: extraServices,

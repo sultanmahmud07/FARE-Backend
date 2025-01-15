@@ -174,7 +174,7 @@ const successRoutes = async (data: any, res: Response): Promise<any> => {
               paybleAmount,
               dueAmount,
               date,
-              coupon,
+              coupon: coupon?.name,
               // @ts-ignore
               hotelName: hotelName?.name,
               services: extraServices,
