@@ -668,15 +668,15 @@ const myBookings = (id) => __awaiter(void 0, void 0, void 0, function* () {
         const hotelId = (_j = booking === null || booking === void 0 ? void 0 : booking.BookedRoomdata) === null || _j === void 0 ? void 0 : _j.hotelId;
         // console.log('hello world ===========================', hotelId);
         // console.log(typeof hotelId);
-        if (!hotelId) {
-            throw new ApiError_1.default(500, 'No hotelId found for a booking');
-        }
+        // if (!hotelId) {
+        //   throw new ApiError(500, 'No hotelId found for a booking');
+        // }
         const hotel = yield hotel_model_1.Hotel.findOne({ hotelId: hotelId });
-        if (!hotel) {
-            throw new ApiError_1.default(500, `Hotel with ID ${hotelId} not found`);
-        }
-        const hotelName = hotel.name;
-        const hotelSlag = hotel.slag;
+        // if (!hotel) {
+        //   throw new ApiError(500, `Hotel with ID ${hotelId} not found`);
+        // }
+        const hotelName = (hotel === null || hotel === void 0 ? void 0 : hotel.name) || null;
+        const hotelSlag = (hotel === null || hotel === void 0 ? void 0 : hotel.slag) || null;
         return Object.assign(Object.assign({}, booking.toObject()), { hotelName: hotelName, hotelSlag: hotelSlag });
     })));
     return updatedBookings;

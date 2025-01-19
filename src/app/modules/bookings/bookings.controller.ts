@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import catchAsync from '../../../shared/catchasync';
 import sendResponse from '../../../shared/sendResponse';
 import { BookingService } from './bookings.service';
+import { Booking } from './bookings.model';
 
 //! For user
 const bookings = catchAsync(async (req: Request, res: Response) => {
@@ -178,6 +179,49 @@ const myRecentBookings = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const periodicBookings = catchAsync(async (req: Request, res: Response) => {
+  const { hotelId, from, to } = req.body;
+  console.log('hotelId===================', hotelId);
+  console.log('from===================', from);
+  console.log('to===================', to);
+  // Ensure the required fields are present
+  if (!hotelId || !from || !to) {
+    return res
+      .status(400)
+      .json({ message: 'hotelId, from, and to are required fields.' });
+  }
+
+  // Convert `from` and `to` into Date objects for comparison
+  const fromDate = new Date(from as string);
+  const toDate = new Date(to as string);
+
+  // Query the database
+  const bookings = await Booking.find({
+    'BookedRoomdata.hotelId': hotelId,
+    paymentStatus: 'paid',
+    createdAt: { $gte: fromDate, $lte: toDate },
+  });
+
+  console.log('bookings===================================', bookings);
+
+  const totals = bookings.reduce(
+    (acc, booking) => {
+      acc.totalPrice += booking.totalPrice || 0;
+      acc.totalBasePrice += booking.totalBasePrice || 0;
+      acc.paybleAmount += booking.paybleAmount || 0;
+      return acc;
+    },
+    { totalPrice: 0, totalBasePrice: 0, paybleAmount: 0 },
+  );
+  console.log('totals===================================', totals);
+  // Respond with the matching bookings
+  res.status(200).json({
+    success: true,
+    data: bookings,
+    totals,
+  });
+});
+
 export const BookingController = {
   bookings,
   myBookings,
@@ -194,4 +238,5 @@ export const BookingController = {
   myBookingOverView,
   myRecentBookings,
   partnerBookingDetails,
+  periodicBookings,
 };

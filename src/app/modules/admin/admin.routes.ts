@@ -67,6 +67,11 @@ router.get('/users/name', auth(), UserController.getUserIds);
 //! Hotels management
 router.get('/hotel/names', auth(), HotelController.getHotelsIds);
 router.get('/hotels', auth(), HotelController.getHotelsByAdmin);
+router.get(
+  '/hotels-for-report',
+  auth(),
+  HotelController.getHotelsByAdminForReport,
+);
 router.post(
   '/create-hotel',
   auth(),
@@ -175,11 +180,12 @@ router.get('/blogs', auth(), BlogController.getBlogs);
 
 //! Coupon Management
 router.post('/add-coupon', auth(), CouponController.createCoupon);
-router.get('/coupons', CouponController.getCoupons);
+router.get('/coupons', auth(), CouponController.getCoupons);
 
 //! Booking Management
 // auth()
-router.get('/booking-lists', BookingController.allBookings);
+router.get('/booking-lists', auth(), BookingController.allBookings);
+router.post('/periodic-booking', auth(), BookingController.periodicBookings);
 
 //! Accessibility management
 router.get('/accessibilities', auth(), AccessibilityController.accessibilities);

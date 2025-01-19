@@ -31,6 +31,7 @@ router.get('/users/name', (0, auth_1.default)(), adminImports_1.UserController.g
 //! Hotels management
 router.get('/hotel/names', (0, auth_1.default)(), adminImports_1.HotelController.getHotelsIds);
 router.get('/hotels', (0, auth_1.default)(), adminImports_1.HotelController.getHotelsByAdmin);
+router.get('/hotels-for-report', (0, auth_1.default)(), adminImports_1.HotelController.getHotelsByAdminForReport);
 router.post('/create-hotel', (0, auth_1.default)(), 
 // singleUpload,
 // upload.array('images', 50),
@@ -64,10 +65,11 @@ router.get('/blogs', (0, auth_1.default)(), adminImports_1.BlogController.getBlo
 // router.delete('/delete-blog-image', auth(), BlogController.deleteBlogImage);
 //! Coupon Management
 router.post('/add-coupon', (0, auth_1.default)(), adminImports_1.CouponController.createCoupon);
-router.get('/coupons', adminImports_1.CouponController.getCoupons);
+router.get('/coupons', (0, auth_1.default)(), adminImports_1.CouponController.getCoupons);
 //! Booking Management
 // auth()
-router.get('/booking-lists', adminImports_1.BookingController.allBookings);
+router.get('/booking-lists', (0, auth_1.default)(), adminImports_1.BookingController.allBookings);
+router.post('/periodic-booking', (0, auth_1.default)(), adminImports_1.BookingController.periodicBookings);
 //! Accessibility management
 router.get('/accessibilities', (0, auth_1.default)(), adminImports_1.AccessibilityController.accessibilities);
 router.post('/accessibility/title', (0, auth_1.default)(), adminImports_1.AccessibilityController.insertIntoDB);

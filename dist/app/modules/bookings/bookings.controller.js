@@ -16,6 +16,7 @@ exports.BookingController = void 0;
 const catchasync_1 = __importDefault(require("../../../shared/catchasync"));
 const sendResponse_1 = __importDefault(require("../../../shared/sendResponse"));
 const bookings_service_1 = require("./bookings.service");
+const bookings_model_1 = require("./bookings.model");
 //! For user
 const bookings = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const data = req.body;
@@ -174,6 +175,41 @@ const myRecentBookings = (0, catchasync_1.default)((req, res) => __awaiter(void 
         data: result,
     });
 }));
+const periodicBookings = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const { hotelId, from, to } = req.body;
+    console.log('hotelId===================', hotelId);
+    console.log('from===================', from);
+    console.log('to===================', to);
+    // Ensure the required fields are present
+    if (!hotelId || !from || !to) {
+        return res
+            .status(400)
+            .json({ message: 'hotelId, from, and to are required fields.' });
+    }
+    // Convert `from` and `to` into Date objects for comparison
+    const fromDate = new Date(from);
+    const toDate = new Date(to);
+    // Query the database
+    const bookings = yield bookings_model_1.Booking.find({
+        'BookedRoomdata.hotelId': hotelId,
+        paymentStatus: 'paid',
+        createdAt: { $gte: fromDate, $lte: toDate },
+    });
+    console.log('bookings===================================', bookings);
+    const totals = bookings.reduce((acc, booking) => {
+        acc.totalPrice += booking.totalPrice || 0;
+        acc.totalBasePrice += booking.totalBasePrice || 0;
+        acc.paybleAmount += booking.paybleAmount || 0;
+        return acc;
+    }, { totalPrice: 0, totalBasePrice: 0, paybleAmount: 0 });
+    console.log('totals===================================', totals);
+    // Respond with the matching bookings
+    res.status(200).json({
+        success: true,
+        data: bookings,
+        totals,
+    });
+}));
 exports.BookingController = {
     bookings,
     myBookings,
@@ -190,4 +226,5 @@ exports.BookingController = {
     myBookingOverView,
     myRecentBookings,
     partnerBookingDetails,
+    periodicBookings,
 };

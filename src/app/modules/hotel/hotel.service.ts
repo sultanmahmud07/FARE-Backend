@@ -435,6 +435,14 @@ const getHotelsByAdmin = async () => {
   });
   return updatedResult;
 };
+
+const getHotelsByAdminForReport = async () => {
+  // Retrieve only specific fields: name, hotelId, and address
+  const result = await Hotel.find({}, 'name hotelId address');
+
+  // Return the filtered data
+  return result;
+};
 //!
 // const getHotelById = async (
 //   id: any,
@@ -833,5 +841,6 @@ export const HotelService = {
   getHotelAndRooms,
   filtersDAta,
   getHotelsByAdmin,
+  getHotelsByAdminForReport,
   myBookedHotel,
 };

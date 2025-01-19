@@ -284,6 +284,17 @@ const getHotelsByAdmin = catchAsync(async (req: Request, res: Response) => {
     data: result,
   });
 });
+const getHotelsByAdminForReport = catchAsync(
+  async (req: Request, res: Response) => {
+    const result = await HotelService.getHotelsByAdminForReport();
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: 'Hotel retrieved successfully',
+      data: result,
+    });
+  },
+);
 
 const hotelLocation = async (req: Request, res: Response) => {
   const hotelID = req.params.id;
@@ -340,6 +351,7 @@ export const HotelController = {
   getHotelAndRooms,
   filtersDAta,
   getHotelsByAdmin,
+  getHotelsByAdminForReport,
   myBookedHotel,
   hotelLocation,
   manageHotelLocation,

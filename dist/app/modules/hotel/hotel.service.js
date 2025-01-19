@@ -364,6 +364,12 @@ const getHotelsByAdmin = () => __awaiter(void 0, void 0, void 0, function* () {
     });
     return updatedResult;
 });
+const getHotelsByAdminForReport = () => __awaiter(void 0, void 0, void 0, function* () {
+    // Retrieve only specific fields: name, hotelId, and address
+    const result = yield hotel_model_1.Hotel.find({}, 'name hotelId address');
+    // Return the filtered data
+    return result;
+});
 //!
 // const getHotelById = async (
 //   id: any,
@@ -675,5 +681,6 @@ exports.HotelService = {
     getHotelAndRooms,
     filtersDAta,
     getHotelsByAdmin,
+    getHotelsByAdminForReport,
     myBookedHotel,
 };

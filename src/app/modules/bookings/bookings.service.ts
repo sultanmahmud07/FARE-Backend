@@ -805,16 +805,16 @@ const myBookings = async (id: string) => {
 
       // console.log('hello world ===========================', hotelId);
       // console.log(typeof hotelId);
-      if (!hotelId) {
-        throw new ApiError(500, 'No hotelId found for a booking');
-      }
+      // if (!hotelId) {
+      //   throw new ApiError(500, 'No hotelId found for a booking');
+      // }
       const hotel = await Hotel.findOne({ hotelId: hotelId });
 
-      if (!hotel) {
-        throw new ApiError(500, `Hotel with ID ${hotelId} not found`);
-      }
-      const hotelName = hotel.name;
-      const hotelSlag = hotel.slag;
+      // if (!hotel) {
+      //   throw new ApiError(500, `Hotel with ID ${hotelId} not found`);
+      // }
+      const hotelName = hotel?.name || null;
+      const hotelSlag = hotel?.slag || null;
       return {
         ...booking.toObject(),
         hotelName: hotelName,

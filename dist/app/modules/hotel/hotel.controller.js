@@ -292,6 +292,15 @@ const getHotelsByAdmin = (0, catchasync_1.default)((req, res) => __awaiter(void 
         data: result,
     });
 }));
+const getHotelsByAdminForReport = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield hotel_service_1.HotelService.getHotelsByAdminForReport();
+    (0, sendResponse_1.default)(res, {
+        statusCode: 200,
+        success: true,
+        message: 'Hotel retrieved successfully',
+        data: result,
+    });
+}));
 const hotelLocation = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const hotelID = req.params.id;
     const location = yield hotel_model_1.Hotel.findOne({ _id: hotelID });
@@ -343,6 +352,7 @@ exports.HotelController = {
     getHotelAndRooms,
     filtersDAta,
     getHotelsByAdmin,
+    getHotelsByAdminForReport,
     myBookedHotel,
     hotelLocation,
     manageHotelLocation,
