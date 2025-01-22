@@ -314,9 +314,23 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
         .json({ message: 'Missing required query parameters.' });
     }
 
+    const parseDate = (dateString: string): Date => {
+      const [day, month, year] = dateString.split('/').map(Number);
+      return new Date(year, month - 1, day); // Month is zero-indexed in JavaScript Date
+    };
+    const formatDateToDDMMYYYY = (date: Date): string => {
+      const day = String(date.getDate()).padStart(2, '0'); // Ensure 2 digits for day
+      const month = String(date.getMonth() + 1).padStart(2, '0'); // Ensure 2 digits for month (months are 0-indexed)
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
+    };
+
     // Parse dates
     const checkInDate = check_in_date as string;
     const checkOutDate = check_out_date as string;
+    const checkIn = parseDate(checkInDate);
+    const checkOut = parseDate(checkOutDate);
+    checkOut.setDate(checkOut.getDate() - 1);
 
     const adultCount = Number(adult); // Convert adult to a number
     const childCount = Number(child); // Convert child to a number
@@ -333,40 +347,7 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
           { $gte: ['$child', childInRoom] },
         ],
       },
-      $and: [
-        {
-          availability: {
-            $elemMatch: {
-              availableDate: { $eq: checkInDate },
-              available: { $gt: 0 },
-            },
-          },
-        },
-        {
-          availability: {
-            $elemMatch: {
-              availableDate: { $eq: checkOutDate },
-              available: { $gt: 0 },
-            },
-          },
-        },
-      ],
     });
-
-    const parseDate = (dateString: string): Date => {
-      const [day, month, year] = dateString.split('/').map(Number);
-      return new Date(year, month - 1, day); // Month is zero-indexed in JavaScript Date
-    };
-    const formatDateToDDMMYYYY = (date: Date): string => {
-      const day = String(date.getDate()).padStart(2, '0'); // Ensure 2 digits for day
-      const month = String(date.getMonth() + 1).padStart(2, '0'); // Ensure 2 digits for month (months are 0-indexed)
-      const year = date.getFullYear();
-      return `${day}/${month}/${year}`;
-    };
-
-    const checkIn = parseDate(checkInDate);
-    const checkOut = parseDate(checkOutDate);
-    checkOut.setDate(checkOut.getDate() - 1);
 
     const allDates: string[] = [];
     const currentDate = new Date(checkIn);
@@ -376,7 +357,7 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
       currentDate.setDate(currentDate.getDate() + 1); // Move to the next day
     }
 
-    console.log('allDates---------------------', allDates);
+    // console.log('allDates---------------------', allDates);
 
     //   // Filter rooms by availability
     const availableRooms = rooms
