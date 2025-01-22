@@ -323,7 +323,7 @@ const bookings = async (payload: any) => {
 
     const startDate = parseDate(checkInDate);
     const endDate = parseDate(checkOutDate);
-
+    endDate.setDate(endDate.getDate() - 1);
     for (const roomId of roomIds) {
       // console.log('single room id =================', roomId);
       const room = await Room.findOne({ roomId: roomId });
@@ -712,6 +712,8 @@ Fare.com.bd
       const checkOutDate = check_out_date as string;
       const startDate = parseDate(checkInDate);
       const endDate = parseDate(checkOutDate);
+
+      endDate.setDate(endDate.getDate() - 1);
 
       // console.log('dates =============================== ', startDate);
       // console.log('dates =============================== ', endDate);

@@ -189,6 +189,9 @@ const periodicBookings = (0, catchasync_1.default)((req, res) => __awaiter(void 
     // Convert `from` and `to` into Date objects for comparison
     const fromDate = new Date(from);
     const toDate = new Date(to);
+    toDate.setDate(toDate.getDate() + 1);
+    console.log('fromdate===================', fromDate);
+    console.log('todate===================', toDate);
     // Query the database
     const bookings = yield bookings_model_1.Booking.find({
         'BookedRoomdata.hotelId': hotelId,

@@ -279,6 +279,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
         };
         const startDate = parseDate(checkInDate);
         const endDate = parseDate(checkOutDate);
+        endDate.setDate(endDate.getDate() - 1);
         for (const roomId of roomIds) {
             // console.log('single room id =================', roomId);
             const room = yield room_model_1.Room.findOne({ roomId: roomId });
@@ -590,6 +591,7 @@ Fare.com.bd
             const checkOutDate = check_out_date;
             const startDate = parseDate(checkInDate);
             const endDate = parseDate(checkOutDate);
+            endDate.setDate(endDate.getDate() - 1);
             // console.log('dates =============================== ', startDate);
             // console.log('dates =============================== ', endDate);
             room.availability.forEach((availabilityItem) => {

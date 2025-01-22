@@ -322,17 +322,8 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
     const childCount = Number(child); // Convert child to a number
     const totalRoom = Number(total_room); // Convert child to a number
 
-    // console.log('checkin date---------------------------  ', checkInDate);
-    // console.log('checkout date---------------------------  ', checkOutDate);
-    // console.log('imran ------------------ ', typeof adultCount);
-    // if (isNaN(checkInDate.getTime()) || isNaN(checkOutDate.getTime())) {
-    //   return res.status(400).json({ message: 'Invalid date format.' });
-    // }
     const adultInRoom = adultCount / totalRoom;
     const childInRoom = childCount / totalRoom;
-    console.log('adult ====================== ', adultInRoom);
-    console.log('child=========================', childInRoom);
-
     // Find rooms by hotel ID, adult, and child count
     const rooms = await Room.find({
       hotel_id: hotel_id,
@@ -362,7 +353,30 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
       ],
     });
 
-    // console.log('roooooms---------------------', rooms);
+    const parseDate = (dateString: string): Date => {
+      const [day, month, year] = dateString.split('/').map(Number);
+      return new Date(year, month - 1, day); // Month is zero-indexed in JavaScript Date
+    };
+    const formatDateToDDMMYYYY = (date: Date): string => {
+      const day = String(date.getDate()).padStart(2, '0'); // Ensure 2 digits for day
+      const month = String(date.getMonth() + 1).padStart(2, '0'); // Ensure 2 digits for month (months are 0-indexed)
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
+    };
+
+    const checkIn = parseDate(checkInDate);
+    const checkOut = parseDate(checkOutDate);
+    checkOut.setDate(checkOut.getDate() - 1);
+
+    const allDates: string[] = [];
+    const currentDate = new Date(checkIn);
+
+    while (currentDate <= checkOut) {
+      allDates.push(formatDateToDDMMYYYY(currentDate)); // Format as "DD-MM-YYYY"
+      currentDate.setDate(currentDate.getDate() + 1); // Move to the next day
+    }
+
+    console.log('allDates---------------------', allDates);
 
     //   // Filter rooms by availability
     const availableRooms = rooms
@@ -370,17 +384,20 @@ const getRoomByHotel = catchAsync(async (req: Request, res: Response) => {
         if (room.adult < adultInRoom || room.child < childInRoom) {
           return null; // Room doesn't satisfy the capacity requirement
         }
-        const matchingAvailability = room.availability.find(
-          (availability: any) => {
+        let matchingAvailability = null;
+        const allDatesAvailable = allDates.every(date => {
+          matchingAvailability = room.availability.find((availability: any) => {
             return (
-              availability.availableDate === checkInDate &&
-              availability.available > 0
+              availability.availableDate === date && availability.available > 0
             );
-          },
-        );
-        // console.log(typeof room.adult);
+          });
+          // console.log(matchingAvailability);
+          return matchingAvailability; // Ensure every date has a matching availability
+        });
 
-        if (matchingAvailability) {
+        console.log(allDatesAvailable);
+
+        if (allDatesAvailable) {
           return {
             ...room.toJSON(),
             roomPrice: (matchingAvailability as any).price,
