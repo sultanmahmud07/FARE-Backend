@@ -180,30 +180,10 @@ const hotelImages = (id) => __awaiter(void 0, void 0, void 0, function* () {
 const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void 0, function* () {
     const { searchTerm, child, adult, minPrice, maxPrice, total_room, check_out_date, check_in_date } = filters, filtersData = __rest(filters, ["searchTerm", "child", "adult", "minPrice", "maxPrice", "total_room", "check_out_date", "check_in_date"]);
     const { page, limit, skip, sortBy, sortOrder } = paginationHelper_1.paginationHelpers.calculatePagination(paginationOptions);
-    // const checkInDate = convertDateFormat(check_in_date);
-    // const checkoutDate = convertDateFormat(check_out_date);
     const andConditions = [];
-    // const bookedRooms = await Booking.find({
-    //   $or: [
-    //     {
-    //       check_in_date: { $lt: checkoutDate },
-    //       check_out_date: { $gt: checkInDate },
-    //     },
-    //     {
-    //       check_in_date: { $gte: checkInDate, $lt: checkoutDate },
-    //     },
-    //     {
-    //       check_out_date: { $gt: checkInDate, $lte: checkoutDate },
-    //     },
-    //   ],
-    // }).distinct('hotel');
-    //!
-    console.log(searchTerm);
-    console.log('adult-----------', typeof adult);
+    console.log('searchterm===========================', searchTerm);
     if (searchTerm) {
-        // Create a regex to match the search term, case-insensitive
         const searchRegex = new RegExp(searchTerm, 'i');
-        // console.log(searchRegex);
         // Step 1: Find matching locations (including the parent and its children)
         const matchingLocations = yield location_model_1.default.find({
             $or: [
@@ -254,25 +234,6 @@ const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void
             })),
         });
     }
-    //!
-    //! Need to uncomment
-    // if (bookedRooms.length > 0) {
-    //   andConditions.push({
-    //     _id: { $nin: bookedRooms },
-    //   });
-    // }
-    //! Need to work here for this logic
-    // if (total_room !== undefined) {
-    //   andConditions.push({
-    //     total_room: { $gte: total_room },
-    //   });
-    // }
-    // if (total_room !== undefined) {
-    //   andConditions.push({
-    //     $or: [{ total_room: { $gte: total_room } }],
-    //   });
-    // }
-    //!
     if (adult || child) {
         const roomsData = yield room_model_1.Room.find({
             $expr: {

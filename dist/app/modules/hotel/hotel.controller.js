@@ -35,7 +35,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.HotelController = void 0;
+exports.HotelController = exports.getAllHotels = void 0;
 const catchasync_1 = __importDefault(require("../../../shared/catchasync"));
 const sendResponse_1 = __importDefault(require("../../../shared/sendResponse"));
 const hotel_service_1 = require("./hotel.service");
@@ -108,6 +108,7 @@ const updateHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, vo
 const getHotels = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const filters = (0, pick_1.default)(req.query, hotel_constants_1.hotelFilterableFields);
     const paginationOptions = (0, pick_1.default)(req.query, pagination_1.default);
+    console.log('request====================', filters);
     const result = yield hotel_service_1.HotelService.getHotels(filters, paginationOptions);
     (0, sendResponse_1.default)(res, {
         statusCode: 200,
@@ -117,6 +118,19 @@ const getHotels = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void
         data: result.data,
     });
 }));
+const getAllHotels = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const hotels = yield hotel_model_1.Hotel.find()
+            .select('name slag _id hotelId rating address email category description createdAt') // Selecting specific fields
+            .lean(); // Converts Mongoose documents to plain JS objects for performance
+        res.json(hotels);
+    }
+    catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Server error' });
+    }
+});
+exports.getAllHotels = getAllHotels;
 //!
 const getHotelById = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const id = req.params.id;
@@ -344,6 +358,7 @@ exports.HotelController = {
     deleteHotel,
     deleteHotelImage,
     getHotels,
+    getAllHotels: exports.getAllHotels,
     getHotelById,
     hotelImages,
     getHotelsIds,

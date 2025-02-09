@@ -218,32 +218,13 @@ const getHotels = async (
   const { page, limit, skip, sortBy, sortOrder } =
     paginationHelpers.calculatePagination(paginationOptions);
 
-  // const checkInDate = convertDateFormat(check_in_date);
-  // const checkoutDate = convertDateFormat(check_out_date);
   const andConditions: any[] = [];
 
-  // const bookedRooms = await Booking.find({
-  //   $or: [
-  //     {
-  //       check_in_date: { $lt: checkoutDate },
-  //       check_out_date: { $gt: checkInDate },
-  //     },
-  //     {
-  //       check_in_date: { $gte: checkInDate, $lt: checkoutDate },
-  //     },
-  //     {
-  //       check_out_date: { $gt: checkInDate, $lte: checkoutDate },
-  //     },
-  //   ],
-  // }).distinct('hotel');
+  console.log('searchterm===========================', searchTerm);
 
-  //!
-  console.log(searchTerm);
-  console.log('adult-----------', typeof adult);
   if (searchTerm) {
-    // Create a regex to match the search term, case-insensitive
     const searchRegex = new RegExp(searchTerm, 'i');
-    // console.log(searchRegex);
+
     // Step 1: Find matching locations (including the parent and its children)
     const matchingLocations = await Location.find({
       $or: [
@@ -299,28 +280,7 @@ const getHotels = async (
       })),
     });
   }
-  //!
 
-  //! Need to uncomment
-  // if (bookedRooms.length > 0) {
-  //   andConditions.push({
-  //     _id: { $nin: bookedRooms },
-  //   });
-  // }
-  //! Need to work here for this logic
-
-  // if (total_room !== undefined) {
-  //   andConditions.push({
-  //     total_room: { $gte: total_room },
-  //   });
-  // }
-  // if (total_room !== undefined) {
-  //   andConditions.push({
-  //     $or: [{ total_room: { $gte: total_room } }],
-  //   });
-  // }
-
-  //!
   if (adult || child) {
     const roomsData = await Room.find({
       $expr: {

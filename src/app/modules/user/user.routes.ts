@@ -69,6 +69,7 @@ router.get('/locations', LocationController.getLocations);
 //! Hotel and room
 router.get('/service/:id', ExtraServiceController.getService);
 router.get('/hotel/:id', HotelController.getHotelById);
+router.get('/all-hotels', HotelController.getAllHotels);
 router.get('/room', RoomController.getRoomByHotel);
 router.get('/rooms/:id', RoomController.getRooms);
 router.get('/hotel/rooms/:id', HotelController.getHotelAndRooms);

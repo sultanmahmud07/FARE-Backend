@@ -83,6 +83,8 @@ const getHotels = catchAsync(async (req: Request, res: Response) => {
   const filters = pick(req.query, hotelFilterableFields);
   const paginationOptions = pick(req.query, paginationFields);
 
+  console.log('request====================', filters);
+
   const result = await HotelService.getHotels(filters, paginationOptions);
   sendResponse<IHotel[]>(res, {
     statusCode: 200,
@@ -92,6 +94,21 @@ const getHotels = catchAsync(async (req: Request, res: Response) => {
     data: result.data,
   });
 });
+
+export const getAllHotels = async (req: Request, res: Response) => {
+  try {
+    const hotels = await Hotel.find()
+      .select(
+        'name slag _id hotelId rating address email category description createdAt',
+      ) // Selecting specific fields
+      .lean(); // Converts Mongoose documents to plain JS objects for performance
+
+    res.json(hotels);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
 //!
 
 const getHotelById = catchAsync(async (req: Request, res: Response) => {
@@ -343,6 +360,7 @@ export const HotelController = {
   deleteHotel,
   deleteHotelImage,
   getHotels,
+  getAllHotels,
   getHotelById,
   hotelImages,
   getHotelsIds,

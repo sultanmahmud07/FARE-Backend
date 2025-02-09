@@ -285,9 +285,22 @@ const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0,
                 .status(400)
                 .json({ message: 'Missing required query parameters.' });
         }
+        const parseDate = (dateString) => {
+            const [day, month, year] = dateString.split('/').map(Number);
+            return new Date(year, month - 1, day); // Month is zero-indexed in JavaScript Date
+        };
+        const formatDateToDDMMYYYY = (date) => {
+            const day = String(date.getDate()).padStart(2, '0'); // Ensure 2 digits for day
+            const month = String(date.getMonth() + 1).padStart(2, '0'); // Ensure 2 digits for month (months are 0-indexed)
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        };
         // Parse dates
         const checkInDate = check_in_date;
         const checkOutDate = check_out_date;
+        const checkIn = parseDate(checkInDate);
+        const checkOut = parseDate(checkOutDate);
+        checkOut.setDate(checkOut.getDate() - 1);
         const adultCount = Number(adult); // Convert adult to a number
         const childCount = Number(child); // Convert child to a number
         const totalRoom = Number(total_room); // Convert child to a number
@@ -302,45 +315,14 @@ const getRoomByHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0,
                     { $gte: ['$child', childInRoom] },
                 ],
             },
-            $and: [
-                {
-                    availability: {
-                        $elemMatch: {
-                            availableDate: { $eq: checkInDate },
-                            available: { $gt: 0 },
-                        },
-                    },
-                },
-                {
-                    availability: {
-                        $elemMatch: {
-                            availableDate: { $eq: checkOutDate },
-                            available: { $gt: 0 },
-                        },
-                    },
-                },
-            ],
         });
-        const parseDate = (dateString) => {
-            const [day, month, year] = dateString.split('/').map(Number);
-            return new Date(year, month - 1, day); // Month is zero-indexed in JavaScript Date
-        };
-        const formatDateToDDMMYYYY = (date) => {
-            const day = String(date.getDate()).padStart(2, '0'); // Ensure 2 digits for day
-            const month = String(date.getMonth() + 1).padStart(2, '0'); // Ensure 2 digits for month (months are 0-indexed)
-            const year = date.getFullYear();
-            return `${day}/${month}/${year}`;
-        };
-        const checkIn = parseDate(checkInDate);
-        const checkOut = parseDate(checkOutDate);
-        checkOut.setDate(checkOut.getDate() - 1);
         const allDates = [];
         const currentDate = new Date(checkIn);
         while (currentDate <= checkOut) {
             allDates.push(formatDateToDDMMYYYY(currentDate)); // Format as "DD-MM-YYYY"
             currentDate.setDate(currentDate.getDate() + 1); // Move to the next day
         }
-        console.log('allDates---------------------', allDates);
+        // console.log('allDates---------------------', allDates);
         //   // Filter rooms by availability
         const availableRooms = rooms
             .map(room => {
