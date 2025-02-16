@@ -527,27 +527,27 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
           <ul>
             <li>
               If the guest takes anything extra like food/services which is not
-              mentioned in the fare.com.bd package, then only that specific bill
+              mentioned in the FARE package, then only that specific bill
               will be charged by ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.hotelName}
             </li>
             <li>
               Any damages caused by the guest will be charged by ${paidBookingInfo === null || paidBookingInfo === void 0 ? void 0 : paidBookingInfo.hotelName}
             </li>
             <li>
-              Fare.com.bd is an online-based booking platform. Fare.com.bd is
+              FARE is an online-based booking platform. FARE is
               only responsible for its own website booking.
             </li>
-            <li>Fare.com.bd won’t be liable for any kind of manual booking.</li>
+            <li>FARE won’t be liable for any kind of manual booking.</li>
             <li>
               Please clearly see the cancellation policy when you book your stay
-              on fare.com.bd
+              on FARE
             </li>
           </ul>
         </div>
 
         <div class="nb">
           <p class="nb-inner">
-            N.B: Refunds will be processed by Fare.com.bd within 7 working days
+            N.B: Refunds will be processed by FARE within 7 working days
             if you meet the requirements outlined on the website.
           </p>
         </div>
@@ -556,7 +556,7 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
           <table class="footer-table">
             <tr>
               <td>
-                <h4 class="office">CORPORATE OFFICE (Fare.com.bd)</h4>
+                <h4 class="office">CORPORATE OFFICE (FARE)</h4>
               </td>
             </tr>
             <tr>
@@ -598,6 +598,12 @@ const bookingPaidPDF = (paidBookingInfo, bookingDetails, totalBasePrice) => {
                         ><i class="fa-solid fa-earth-americas"></i
                       ></span>
                       www.fare.com.bd
+                    </td>
+                    <td>
+                      <span class="phone"
+                        ><i class="fa-solid fa-earth-americas"></i
+                      ></span>
+                      www.fare.com.nexus
                     </td>
                   </tr>
                 </table>

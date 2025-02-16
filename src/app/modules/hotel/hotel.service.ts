@@ -281,21 +281,21 @@ const getHotels = async (
     });
   }
 
-  if (adult || child) {
-    const roomsData = await Room.find({
-      $expr: {
-        $and: [
-          { $gte: ['$adult', Number(adult)] },
-          { $gte: ['$child', Number(child)] },
-        ],
-      },
-    });
+  // if (adult || child) {
+  //   const roomsData = await Room.find({
+  //     $expr: {
+  //       $and: [
+  //         { $gte: ['$adult', Number(adult)] },
+  //         { $gte: ['$child', Number(child)] },
+  //       ],
+  //     },
+  //   });
 
-    const hotelIds = roomsData.map(room => room.hotel_id);
-    andConditions.push({
-      _id: { $in: hotelIds },
-    });
-  }
+  //   const hotelIds = roomsData.map(room => room.hotel_id);
+  //   andConditions.push({
+  //     _id: { $in: hotelIds },
+  //   });
+  // }
 
   const sortConditions: { [key: string]: SortOrder } = {};
 

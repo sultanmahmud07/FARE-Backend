@@ -234,20 +234,20 @@ const getHotels = (filters, paginationOptions) => __awaiter(void 0, void 0, void
             })),
         });
     }
-    if (adult || child) {
-        const roomsData = yield room_model_1.Room.find({
-            $expr: {
-                $and: [
-                    { $gte: ['$adult', Number(adult)] },
-                    { $gte: ['$child', Number(child)] },
-                ],
-            },
-        });
-        const hotelIds = roomsData.map(room => room.hotel_id);
-        andConditions.push({
-            _id: { $in: hotelIds },
-        });
-    }
+    // if (adult || child) {
+    //   const roomsData = await Room.find({
+    //     $expr: {
+    //       $and: [
+    //         { $gte: ['$adult', Number(adult)] },
+    //         { $gte: ['$child', Number(child)] },
+    //       ],
+    //     },
+    //   });
+    //   const hotelIds = roomsData.map(room => room.hotel_id);
+    //   andConditions.push({
+    //     _id: { $in: hotelIds },
+    //   });
+    // }
     const sortConditions = {};
     if (sortBy && sortOrder) {
         sortConditions[sortBy] = sortOrder;
