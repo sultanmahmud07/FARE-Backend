@@ -112,6 +112,8 @@ const bookings = async (payload: any) => {
   const hotel = await Hotel.find({ hotelId });
   const rooms = await Room.find({ roomId: { $in: roomIds } });
 
+  // console.log('idsssss==============================', roomIds);
+
   // backend room data
 
   const backendRoomData = rooms.map(room => {
@@ -137,35 +139,49 @@ const bookings = async (payload: any) => {
 
   const frontendRoomData = bookingInfo?.rooms;
   // console.log(
-  //   'room info =======================================',
+  //   'room frontend =======================================',
   //   frontendRoomData,
   // );
+  // console.log(
+  //   'room backend =======================================',
+  //   backendRoomData,
+  // );
 
-  const roomData = backendRoomData.map(backendRoom => {
-    const frontendRoom = frontendRoomData.find(
-      // @ts-ignore
-      room => room.roomId === backendRoom.roomId,
-    );
-    // console.log('rooooomId============================', frontendRoom.roomId);
-    if (frontendRoom) {
-      return {
-        ...backendRoom,
-        totalRoom: frontendRoom.totalRoom,
-        totalDays: frontendRoom.totalDays,
-        totalAdult: frontendRoom.total_adult,
-        totalChild: frontendRoom.total_child,
-        totalGuest: frontendRoom.total_adult + frontendRoom.total_child,
-        totalPerRoomPrice:
-          frontendRoom.totalDays *
-          frontendRoom.totalRoom *
-          frontendRoom.roomPrice,
-      };
-    } else {
-      return backendRoom;
-    }
-  });
+  const roomData = backendRoomData
+    .map(backendRoom => {
+      const frontendRoom = frontendRoomData.filter(
+        // @ts-ignore
+        room => room.roomId === backendRoom.roomId,
+      );
+      // console.log('rooooomId============================', frontendRoom.roomId);
+      if (frontendRoom) {
+        return frontendRoom.map(
+          (frontendRoom: {
+            totalRoom: number;
+            totalDays: number;
+            total_adult: any;
+            total_child: any;
+            roomPrice: number;
+          }) => ({
+            ...backendRoom,
+            totalRoom: frontendRoom.totalRoom,
+            totalDays: frontendRoom.totalDays,
+            totalAdult: frontendRoom.total_adult,
+            totalChild: frontendRoom.total_child,
+            totalGuest: frontendRoom.total_adult + frontendRoom.total_child,
+            totalPerRoomPrice:
+              frontendRoom.totalDays *
+              frontendRoom.totalRoom *
+              frontendRoom.roomPrice,
+          }),
+        );
+      } else {
+        return backendRoom;
+      }
+    })
+    .flat();
 
-  console.log('rooom==========================================', roomData);
+  // console.log('rooomData==========================================', roomData);
 
   let totalNumberOfGuest = 0;
   let totalAdults = 0;

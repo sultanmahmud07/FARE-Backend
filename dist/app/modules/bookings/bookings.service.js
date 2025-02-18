@@ -118,6 +118,7 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     const user = yield user_model_1.default.findById(userId);
     const hotel = yield hotel_model_1.Hotel.find({ hotelId });
     const rooms = yield room_model_1.Room.find({ roomId: { $in: roomIds } });
+    // console.log('idsssss==============================', roomIds);
     // backend room data
     const backendRoomData = rooms.map(room => {
         let roomPrice = room === null || room === void 0 ? void 0 : room.basePrice; // Default to the base price
@@ -136,24 +137,30 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     // Frontend room data
     const frontendRoomData = bookingInfo === null || bookingInfo === void 0 ? void 0 : bookingInfo.rooms;
     // console.log(
-    //   'room info =======================================',
+    //   'room frontend =======================================',
     //   frontendRoomData,
     // );
-    const roomData = backendRoomData.map(backendRoom => {
-        const frontendRoom = frontendRoomData.find(
+    // console.log(
+    //   'room backend =======================================',
+    //   backendRoomData,
+    // );
+    const roomData = backendRoomData
+        .map(backendRoom => {
+        const frontendRoom = frontendRoomData.filter(
         // @ts-ignore
         room => room.roomId === backendRoom.roomId);
         // console.log('rooooomId============================', frontendRoom.roomId);
         if (frontendRoom) {
-            return Object.assign(Object.assign({}, backendRoom), { totalRoom: frontendRoom.totalRoom, totalDays: frontendRoom.totalDays, totalAdult: frontendRoom.total_adult, totalChild: frontendRoom.total_child, totalGuest: frontendRoom.total_adult + frontendRoom.total_child, totalPerRoomPrice: frontendRoom.totalDays *
+            return frontendRoom.map((frontendRoom) => (Object.assign(Object.assign({}, backendRoom), { totalRoom: frontendRoom.totalRoom, totalDays: frontendRoom.totalDays, totalAdult: frontendRoom.total_adult, totalChild: frontendRoom.total_child, totalGuest: frontendRoom.total_adult + frontendRoom.total_child, totalPerRoomPrice: frontendRoom.totalDays *
                     frontendRoom.totalRoom *
-                    frontendRoom.roomPrice });
+                    frontendRoom.roomPrice })));
         }
         else {
             return backendRoom;
         }
-    });
-    console.log('rooom==========================================', roomData);
+    })
+        .flat();
+    // console.log('rooomData==========================================', roomData);
     let totalNumberOfGuest = 0;
     let totalAdults = 0;
     let totalChildren = 0;
