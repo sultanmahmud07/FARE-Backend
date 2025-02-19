@@ -25,34 +25,117 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ReviewService = void 0;
 const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
+const bookings_model_1 = require("../bookings/bookings.model");
+const hotel_model_1 = require("../hotel/hotel.model");
 const review_hotel_model_1 = require("./review-hotel.model");
+const image_url_1 = require("../../../utils/image_url");
 const addReview = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     if (!payload.hotel_id || !payload.user_id || !payload.texts) {
         throw new ApiError_1.default(400, 'Reference id and text cannot be empty');
     }
-    return yield review_hotel_model_1.Review.create(payload);
+    const review = yield review_hotel_model_1.Review.create(payload);
+    if (payload.booking_id) {
+        yield bookings_model_1.Booking.findByIdAndUpdate(payload.booking_id, { isReview: true });
+    }
+    return review;
 });
 const reviews = () => __awaiter(void 0, void 0, void 0, function* () {
     return yield review_hotel_model_1.Review.find({});
 });
 const reviewInHotel = (hotel_id) => __awaiter(void 0, void 0, void 0, function* () {
-    const checkExists = yield review_hotel_model_1.Review.find({ hotel_id });
+    const checkExists = yield review_hotel_model_1.Review.find({ hotel_id: hotel_id });
     if (checkExists.length < 0) {
         throw new ApiError_1.default(404, 'No review found in this hotel');
     }
     return checkExists;
 });
-const myReviews = (user_id) => __awaiter(void 0, void 0, void 0, function* () {
-    const checkExists = yield review_hotel_model_1.Review.find({ user_id });
-    if (checkExists.length < 0) {
-        throw new ApiError_1.default(404, 'No review found in this hotel');
-    }
+const myPendingReviews = (user_id) => __awaiter(void 0, void 0, void 0, function* () {
+    // Query for bookings where isReview is false, bookingStatus is completed, and they belong to the user
+    const pendingReviews = yield bookings_model_1.Booking.find({
+        userId: user_id,
+        isReview: false,
+        bookingStatus: 'completed',
+    }, {
+        _id: 1,
+        createdAt: 1,
+        'BookedRoomdata.hotelId': 1, // nested hotelId field
+    });
+    // 2. Extract hotel IDs from the bookings.
+    const hotelIds = pendingReviews.map((review) => review.BookedRoomdata.hotelId);
+    // 3. Query the Hotels collection.
+    const hotelsData = yield hotel_model_1.Hotel.find({ hotelId: { $in: hotelIds } }, { hotelId: 1, name: 1, address: 1, logo: 1 });
+    // console.log(hotelsData);
+    // 4. Combine the data.
+    const combinedData = pendingReviews.map((review) => {
+        var _a;
+        const hotelDetails = hotelsData.find((hotel) => hotel.hotelId === review.BookedRoomdata.hotelId);
+        // 5. If needed, load the image file. For example, if the logo is a file path:
+        let logoFile = null;
+        if (hotelDetails && hotelDetails.logo) {
+            try {
+                // Adjust the path as per your project's structure
+                logoFile = (_a = (0, image_url_1.updateImageUrl)(hotelDetails.logo)) === null || _a === void 0 ? void 0 : _a.replace(/\\/g, '/');
+            }
+            catch (err) {
+                console.error('Error reading logo file:', err);
+            }
+        }
+        return {
+            bookingId: review._id,
+            createdAt: review.createdAt,
+            hotelId: review.BookedRoomdata.hotelId,
+            hotelName: hotelDetails ? hotelDetails.name : '',
+            hotelAddress: hotelDetails ? hotelDetails.address : '',
+            // hotelLogo: hotelDetails ? hotelDetails.logo : '',
+            // Optionally send the image file as base64 if needed.
+            hotelLogoFile: logoFile,
+        };
+    });
+    return combinedData;
 });
 const myReview = (user_id) => __awaiter(void 0, void 0, void 0, function* () {
-    const checkExists = yield review_hotel_model_1.Review.find({ user_id });
-    if (checkExists.length < 0) {
-        throw new ApiError_1.default(404, 'No review found in this hotel');
-    }
+    const reviews = yield review_hotel_model_1.Review.find({ user_id: user_id });
+    const bookingIds = reviews
+        .map((review) => review.booking_id)
+        .filter((id) => !!id); // ensure they are valid
+    // Query the Booking collection for only the fields we need: bookingId (_id), createdAt, and hotelId (nested in BookedRoomdata)
+    const bookings = yield bookings_model_1.Booking.find({ _id: { $in: bookingIds } }, { createdAt: 1, 'BookedRoomdata.hotelId': 1 });
+    // 3. Extract hotel IDs from bookings.
+    const hotelIds = bookings.map((booking) => booking.BookedRoomdata.hotelId);
+    const hotels = yield hotel_model_1.Hotel.find({ hotelId: { $in: hotelIds } }, { hotelId: 1, name: 1, address: 1, logo: 1 });
+    const combinedData = reviews.map((review) => {
+        var _a;
+        // Find the corresponding booking using the booking_id from the review.
+        const booking = bookings.find((b) => b._id.toString() === review.booking_id.toString());
+        // If booking is found, get the hotel details from the hotels collection.
+        let hotelData = null;
+        if (booking) {
+            hotelData = hotels.find((h) => h.hotelId === booking.BookedRoomdata.hotelId);
+        }
+        // Optionally load the logo file as base64.
+        let logoFile = null;
+        if (hotelData && hotelData.logo) {
+            try {
+                // Adjust the path as per your project's structure
+                logoFile = (_a = (0, image_url_1.updateImageUrl)(hotelData.logo)) === null || _a === void 0 ? void 0 : _a.replace(/\\/g, '/');
+            }
+            catch (err) {
+                console.error('Error reading logo file:', err);
+            }
+        }
+        return {
+            _id: review._id,
+            user_id: review.user_id,
+            booking_id: review.booking_id,
+            texts: review.texts,
+            ratting: review.ratting,
+            createdAt: review.createdAt,
+            hotelName: hotelData === null || hotelData === void 0 ? void 0 : hotelData.name,
+            hotelAddress: hotelData === null || hotelData === void 0 ? void 0 : hotelData.address,
+            hotelLogo: logoFile,
+        };
+    });
+    return combinedData;
 });
 const updateReview = (id, payload) => __awaiter(void 0, void 0, void 0, function* () {
     const checkExists = yield review_hotel_model_1.Review.findById(id);
@@ -76,7 +159,7 @@ exports.ReviewService = {
     addReview,
     reviews,
     reviewInHotel,
-    myReviews,
+    myPendingReviews,
     myReview,
     updateReview,
     deleteReview,

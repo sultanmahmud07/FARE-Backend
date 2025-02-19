@@ -58,10 +58,6 @@ router.post('/booking', BookingController.bookings);
 router.get('/coupons/:hotelId', CouponController.getCouponsByUser);
 router.post('/validate-coupon', CouponController.validateCoupon);
 
-//! Reviews
-router.post('/add-review', ReviewController.addReview);
-router.get('/reviews', ReviewController.reviews);
-
 //! FAQ
 
 router.get('/locations', LocationController.getLocations);
@@ -91,8 +87,16 @@ router.get(
 
 //! Reviews IDS
 
+//! Reviews
+router.post('/add-review', ReviewController.addReview);
+router.get('/reviews', ReviewController.reviews);
+
 router.get('/my-booked-hotel/:hotelId/:userId', HotelController.myBookedHotel);
-router.get('/my-reviews/:id', auth(), ReviewController.myReviews);
+router.get(
+  '/my-pending-reviews/:id',
+  auth(),
+  ReviewController.myPendingReviews,
+);
 router.get('/my-review/:id', auth(), ReviewController.myReview);
 router.get('/hotel-review/:id', ReviewController.reviewInHotel);
 router.get('/update/my-review/:id', auth(), ReviewController.updateReview);

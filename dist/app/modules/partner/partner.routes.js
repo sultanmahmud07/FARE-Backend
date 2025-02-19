@@ -203,7 +203,7 @@ router.delete('/delete-selected-accessibility/:id', (0, auth_1.default)(), partn
 router.patch('/update-additional-request/:id', (0, auth_1.default)(), partnerImport_1.AdditionalRequestController.update);
 router.delete('/delete-additional-requests/:id', (0, auth_1.default)(), partnerImport_1.AdditionalRequestController.deletes);
 //! Reviews IDS
-router.get('/my-reviews/:id', (0, auth_1.default)(), partnerImport_1.ReviewController.myReviews);
+router.get('/my-reviews/:id', (0, auth_1.default)(), partnerImport_1.ReviewController.myPendingReviews);
 router.get('/my-review/:id', (0, auth_1.default)(), partnerImport_1.ReviewController.myReview);
 router.get('/hotel-review/:id', (0, auth_1.default)(), partnerImport_1.ReviewController.reviewInHotel);
 router.get('/update/my-review/:id', (0, auth_1.default)(), partnerImport_1.ReviewController.updateReview);

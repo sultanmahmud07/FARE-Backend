@@ -224,7 +224,7 @@ router.get('/subscribes', SubscribeController.getSubscribeData);
 //! Id's works is here
 
 //! Reviews IDS
-router.get('/my-reviews/:id', auth(), ReviewController.myReviews);
+router.get('/my-reviews/:id', auth(), ReviewController.myPendingReviews);
 router.get('/my-review/:id', auth(), ReviewController.myReview);
 router.get('/hotel-review/:id', auth(), ReviewController.reviewInHotel);
 router.get('/update/my-review/:id', auth(), ReviewController.updateReview);

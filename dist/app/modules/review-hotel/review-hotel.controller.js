@@ -45,9 +45,9 @@ const reviewInHotel = (0, catchasync_1.default)((req, res) => __awaiter(void 0, 
         data: result,
     });
 }));
-const myReviews = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+const myPendingReviews = (0, catchasync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const id = req.params.id;
-    const result = yield review_hotel_service_1.ReviewService.myReviews(id);
+    const result = yield review_hotel_service_1.ReviewService.myPendingReviews(id);
     (0, sendResponse_1.default)(res, {
         statusCode: 200,
         success: true,
@@ -90,7 +90,7 @@ exports.ReviewController = {
     addReview,
     reviews,
     reviewInHotel,
-    myReviews,
+    myPendingReviews,
     myReview,
     updateReview,
     deleteReview,

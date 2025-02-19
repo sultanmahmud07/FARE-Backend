@@ -28,9 +28,6 @@ router.post('/booking', user_imports_1.BookingController.bookings);
 //Discount Coupon
 router.get('/coupons/:hotelId', user_imports_1.CouponController.getCouponsByUser);
 router.post('/validate-coupon', user_imports_1.CouponController.validateCoupon);
-//! Reviews
-router.post('/add-review', user_imports_1.ReviewController.addReview);
-router.get('/reviews', user_imports_1.ReviewController.reviews);
 //! FAQ
 router.get('/locations', user_imports_1.LocationController.getLocations);
 //! Hotel and room
@@ -49,8 +46,11 @@ router.get('/information-hotel/:id', user_imports_1.InformationController.getInf
 //   InformationController.informationsInHotel,
 // );
 //! Reviews IDS
+//! Reviews
+router.post('/add-review', user_imports_1.ReviewController.addReview);
+router.get('/reviews', user_imports_1.ReviewController.reviews);
 router.get('/my-booked-hotel/:hotelId/:userId', user_imports_1.HotelController.myBookedHotel);
-router.get('/my-reviews/:id', (0, auth_1.default)(), user_imports_1.ReviewController.myReviews);
+router.get('/my-pending-reviews/:id', (0, auth_1.default)(), user_imports_1.ReviewController.myPendingReviews);
 router.get('/my-review/:id', (0, auth_1.default)(), user_imports_1.ReviewController.myReview);
 router.get('/hotel-review/:id', user_imports_1.ReviewController.reviewInHotel);
 router.get('/update/my-review/:id', (0, auth_1.default)(), user_imports_1.ReviewController.updateReview);

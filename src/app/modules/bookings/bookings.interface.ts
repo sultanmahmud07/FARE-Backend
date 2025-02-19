@@ -34,4 +34,5 @@ export type IBookings = {
   bookingStatus: 'pending' | 'canceled' | 'accepted' | 'rejected' | 'adjusted';
   payment_method: string;
   transaction_id: string;
+  isReview: boolean;
 };

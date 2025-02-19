@@ -32,9 +32,10 @@ const reviewInHotel = catchAsync(async (req: Request, res: Response) => {
     data: result,
   });
 });
-const myReviews = catchAsync(async (req: Request, res: Response) => {
+const myPendingReviews = catchAsync(async (req: Request, res: Response) => {
   const id = req.params.id;
-  const result = await ReviewService.myReviews(id);
+
+  const result = await ReviewService.myPendingReviews(id);
   sendResponse(res, {
     statusCode: 200,
     success: true,
@@ -80,7 +81,7 @@ export const ReviewController = {
   addReview,
   reviews,
   reviewInHotel,
-  myReviews,
+  myPendingReviews,
   myReview,
   updateReview,
   deleteReview,

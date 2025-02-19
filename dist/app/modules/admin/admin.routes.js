@@ -86,7 +86,7 @@ router.get('/reviews', (0, auth_1.default)(), adminImports_1.ReviewController.re
 router.get('/subscribes', subscribe_controller_1.SubscribeController.getSubscribeData);
 //! Id's works is here
 //! Reviews IDS
-router.get('/my-reviews/:id', (0, auth_1.default)(), adminImports_1.ReviewController.myReviews);
+router.get('/my-reviews/:id', (0, auth_1.default)(), adminImports_1.ReviewController.myPendingReviews);
 router.get('/my-review/:id', (0, auth_1.default)(), adminImports_1.ReviewController.myReview);
 router.get('/hotel-review/:id', (0, auth_1.default)(), adminImports_1.ReviewController.reviewInHotel);
 router.get('/update/my-review/:id', (0, auth_1.default)(), adminImports_1.ReviewController.updateReview);

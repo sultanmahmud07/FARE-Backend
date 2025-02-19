@@ -225,6 +225,10 @@ const bookingSchema = new Schema<any>(
     totalNights: {
       type: Number,
     },
+    isReview: {
+      type: Boolean,
+      default: false,
+    },
   },
 
   { timestamps: true },

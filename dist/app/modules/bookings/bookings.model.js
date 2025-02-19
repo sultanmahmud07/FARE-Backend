@@ -220,5 +220,9 @@ const bookingSchema = new mongoose_1.Schema({
     totalNights: {
         type: Number,
     },
+    isReview: {
+        type: Boolean,
+        default: false,
+    },
 }, { timestamps: true });
 exports.Booking = (0, mongoose_1.model)('Booking', bookingSchema);
