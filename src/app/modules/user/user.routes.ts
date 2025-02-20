@@ -100,7 +100,7 @@ router.get(
 router.get('/my-review/:id', auth(), ReviewController.myReview);
 router.get('/hotel-review/:id', ReviewController.reviewInHotel);
 router.get('/update/my-review/:id', auth(), ReviewController.updateReview);
-router.get('/delete/my-review/:id', auth(), ReviewController.deleteReview);
+router.delete('/delete-my-review/:id', auth(), ReviewController.deleteReview);
 
 //! Nearby
 router.get('/nearby/:id', NearByController.getNearBy);

@@ -4,6 +4,8 @@ import { Hotel } from '../hotel/hotel.model';
 import { IReview } from './review-hotel.interface';
 import { Review } from './review-hotel.model';
 import { updateImageUrl } from '../../../utils/image_url';
+import User from '../user/user.model';
+import mongoose from 'mongoose';
 
 const addReview = async (payload: IReview) => {
   if (!payload.hotel_id || !payload.user_id || !payload.texts) {
@@ -23,11 +25,43 @@ const reviews = async () => {
 };
 
 const reviewInHotel = async (hotel_id: string) => {
-  const checkExists = await Review.find({ hotel_id: hotel_id });
-  if (checkExists.length < 0) {
-    throw new ApiError(404, 'No review found in this hotel');
-  }
-  return checkExists;
+  const reviews = await Review.find({ hotel_id: hotel_id });
+  const userIds = [...new Set(reviews.map((review: any) => review.user_id))];
+  const users = await User.find(
+    { _id: { $in: userIds } },
+    { _id: 1, name: 1, email: 1, image: 1 }, // Select necessary fields
+  );
+
+  const combinedData = await Promise.all(
+    reviews.map(async (review: any) => {
+      const user = users.find(
+        (u: any) => u._id.toString() === review.user_id.toString(),
+      );
+
+      // Await the Booking.findOne() query
+      const booking = await Booking.findOne({
+        _id: new mongoose.Types.ObjectId(review.booking_id),
+      });
+      // console.log('user ==========================', user);
+
+      return {
+        _id: review._id,
+        booking_id: review.booking_id,
+        days: booking?.totalNights,
+        checkIn: booking?.check_in_date,
+        texts: review.texts,
+        ratting: review.ratting,
+        createdAt: review.createdAt,
+        user_id: user?._id,
+        userName: user?.name,
+        // image: user?.image,
+        image: updateImageUrl(user?.image ?? '')?.replace(/\\/g, '/'),
+      };
+    }),
+  );
+  // console.log(combinedData);
+
+  return combinedData;
 };
 
 const myPendingReviews = async (user_id: string) => {
@@ -164,13 +198,24 @@ const updateReview = async (id: string, payload: Partial<IReview>) => {
     runValidators: true,
   });
 };
+
 const deleteReview = async (id: string) => {
   const checkExists = await Review.findById(id);
-  if (!checkExists) {
-    throw new ApiError(404, 'No review found');
+
+  // Store booking_id before deleting the review
+  const bookingId = checkExists?.booking_id;
+
+  // Delete the review
+  await Review.findByIdAndDelete(id);
+
+  // If bookingId exists, update isReview to false
+  if (bookingId) {
+    await Booking.findByIdAndUpdate(bookingId, { isReview: false });
   }
-  return await Review.findByIdAndDelete(id);
+
+  return { message: 'Review deleted successfully' };
 };
+
 export const ReviewService = {
   addReview,
   reviews,

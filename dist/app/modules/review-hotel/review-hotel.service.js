@@ -29,6 +29,8 @@ const bookings_model_1 = require("../bookings/bookings.model");
 const hotel_model_1 = require("../hotel/hotel.model");
 const review_hotel_model_1 = require("./review-hotel.model");
 const image_url_1 = require("../../../utils/image_url");
+const user_model_1 = __importDefault(require("../user/user.model"));
+const mongoose_1 = __importDefault(require("mongoose"));
 const addReview = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     if (!payload.hotel_id || !payload.user_id || !payload.texts) {
         throw new ApiError_1.default(400, 'Reference id and text cannot be empty');
@@ -43,11 +45,33 @@ const reviews = () => __awaiter(void 0, void 0, void 0, function* () {
     return yield review_hotel_model_1.Review.find({});
 });
 const reviewInHotel = (hotel_id) => __awaiter(void 0, void 0, void 0, function* () {
-    const checkExists = yield review_hotel_model_1.Review.find({ hotel_id: hotel_id });
-    if (checkExists.length < 0) {
-        throw new ApiError_1.default(404, 'No review found in this hotel');
-    }
-    return checkExists;
+    const reviews = yield review_hotel_model_1.Review.find({ hotel_id: hotel_id });
+    const userIds = [...new Set(reviews.map((review) => review.user_id))];
+    const users = yield user_model_1.default.find({ _id: { $in: userIds } }, { _id: 1, name: 1, email: 1, image: 1 });
+    const combinedData = yield Promise.all(reviews.map((review) => __awaiter(void 0, void 0, void 0, function* () {
+        var _a, _b;
+        const user = users.find((u) => u._id.toString() === review.user_id.toString());
+        // Await the Booking.findOne() query
+        const booking = yield bookings_model_1.Booking.findOne({
+            _id: new mongoose_1.default.Types.ObjectId(review.booking_id),
+        });
+        // console.log('user ==========================', user);
+        return {
+            _id: review._id,
+            booking_id: review.booking_id,
+            days: booking === null || booking === void 0 ? void 0 : booking.totalNights,
+            checkIn: booking === null || booking === void 0 ? void 0 : booking.check_in_date,
+            texts: review.texts,
+            ratting: review.ratting,
+            createdAt: review.createdAt,
+            user_id: user === null || user === void 0 ? void 0 : user._id,
+            userName: user === null || user === void 0 ? void 0 : user.name,
+            // image: user?.image,
+            image: (_b = (0, image_url_1.updateImageUrl)((_a = user === null || user === void 0 ? void 0 : user.image) !== null && _a !== void 0 ? _a : '')) === null || _b === void 0 ? void 0 : _b.replace(/\\/g, '/'),
+        };
+    })));
+    // console.log(combinedData);
+    return combinedData;
 });
 const myPendingReviews = (user_id) => __awaiter(void 0, void 0, void 0, function* () {
     // Query for bookings where isReview is false, bookingStatus is completed, and they belong to the user
@@ -150,10 +174,15 @@ const updateReview = (id, payload) => __awaiter(void 0, void 0, void 0, function
 });
 const deleteReview = (id) => __awaiter(void 0, void 0, void 0, function* () {
     const checkExists = yield review_hotel_model_1.Review.findById(id);
-    if (!checkExists) {
-        throw new ApiError_1.default(404, 'No review found');
+    // Store booking_id before deleting the review
+    const bookingId = checkExists === null || checkExists === void 0 ? void 0 : checkExists.booking_id;
+    // Delete the review
+    yield review_hotel_model_1.Review.findByIdAndDelete(id);
+    // If bookingId exists, update isReview to false
+    if (bookingId) {
+        yield bookings_model_1.Booking.findByIdAndUpdate(bookingId, { isReview: false });
     }
-    return yield review_hotel_model_1.Review.findByIdAndDelete(id);
+    return { message: 'Review deleted successfully' };
 });
 exports.ReviewService = {
     addReview,

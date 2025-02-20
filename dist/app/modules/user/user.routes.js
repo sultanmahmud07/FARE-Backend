@@ -54,7 +54,7 @@ router.get('/my-pending-reviews/:id', (0, auth_1.default)(), user_imports_1.Revi
 router.get('/my-review/:id', (0, auth_1.default)(), user_imports_1.ReviewController.myReview);
 router.get('/hotel-review/:id', user_imports_1.ReviewController.reviewInHotel);
 router.get('/update/my-review/:id', (0, auth_1.default)(), user_imports_1.ReviewController.updateReview);
-router.get('/delete/my-review/:id', (0, auth_1.default)(), user_imports_1.ReviewController.deleteReview);
+router.delete('/delete-my-review/:id', (0, auth_1.default)(), user_imports_1.ReviewController.deleteReview);
 //! Nearby
 router.get('/nearby/:id', user_imports_1.NearByController.getNearBy);
 //! User
