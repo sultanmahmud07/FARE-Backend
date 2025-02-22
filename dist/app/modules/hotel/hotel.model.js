@@ -116,6 +116,7 @@ const HotelSchema = new mongoose_1.Schema({
     ],
     rating: {
         type: Number,
+        default: 0,
     },
     admin_commission: {
         type: Number,

@@ -120,6 +120,7 @@ const HotelSchema = new Schema<IHotel>(
     ],
     rating: {
       type: Number,
+      default: 0,
     },
     admin_commission: {
       type: Number,

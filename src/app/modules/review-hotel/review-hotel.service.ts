@@ -17,6 +17,33 @@ const addReview = async (payload: IReview) => {
     await Booking.findByIdAndUpdate(payload.booking_id, { isReview: true });
   }
 
+  // Calculate the new average rating for the hotel
+  const reviews = await Review.find(
+    { hotel_id: payload.hotel_id },
+    { ratting: 1 },
+  );
+
+  // console.log('reviews=========================', reviews);
+
+  // Calculate the new average rating
+  let totalRating = 0;
+  const count = reviews.length;
+
+  for (const review of reviews) {
+    totalRating += review.ratting;
+  }
+
+  const avgRating =
+    count > 0 ? parseFloat((totalRating / count).toFixed(1)) : 0.0;
+
+  console.log(`Updating hotel ${payload.hotel_id} with rating:`, avgRating); // Debugging log
+
+  // Ensure rating is always a valid number before updating
+  await Hotel.findOneAndUpdate(
+    { hotelId: payload.hotel_id }, // Ensure it's a string
+    { rating: avgRating }, // Fallback to 0 if avgRating is NaN
+  );
+
   return review;
 };
 
