@@ -109,8 +109,14 @@ const bookings = async (payload: any) => {
   const roomIds = bookingInfo.rooms.map((room: { roomId: any }) => room.roomId);
 
   const user = await User.findById(userId);
-  const hotel = await Hotel.find({ hotelId });
-  const rooms = await Room.find({ roomId: { $in: roomIds } });
+  const hotel = await Hotel.findOne({ hotelId });
+  if (!hotel) {
+    throw new Error('Hotel not found');
+  }
+  const rooms = await Room.find({
+    roomId: { $in: roomIds },
+    hotel_id: hotel._id,
+  });
 
   // console.log('idsssss==============================', roomIds);
 
@@ -266,24 +272,6 @@ const bookings = async (payload: any) => {
 
     const paybleAmount = Math.ceil(totalPrice / 2);
     const dueAmount = totalPrice - paybleAmount;
-
-    // const coupon = await Coupon.findOne({ code: couponCode }).session(session);
-    // if (coupon) {
-    //   if (coupon.limited > 0) {
-    //     coupon.limited -= 1;
-    //     const discountAmount = applyDiscount(
-    //       totalRoomPrice,
-    //       coupon.discount,
-    //       coupon.discountValue,
-    //     );
-    //     payload.totalPrice = discountAmount + totalServicePrice;
-    //     await coupon.save();
-    //   } else {
-    //     throw new ApiError(400, 'Coupon has reached its usage limit');
-    //   }
-    // } else {
-    //   payload.totalPrice = totalPrice;
-    // }
 
     // ---------------------------
     // CREATE BOOKING DATA

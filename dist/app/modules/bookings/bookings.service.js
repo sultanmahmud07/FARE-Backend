@@ -116,8 +116,14 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     const serviceId = services === null || services === void 0 ? void 0 : services.map((service) => service === null || service === void 0 ? void 0 : service.service_id);
     const roomIds = bookingInfo.rooms.map((room) => room.roomId);
     const user = yield user_model_1.default.findById(userId);
-    const hotel = yield hotel_model_1.Hotel.find({ hotelId });
-    const rooms = yield room_model_1.Room.find({ roomId: { $in: roomIds } });
+    const hotel = yield hotel_model_1.Hotel.findOne({ hotelId });
+    if (!hotel) {
+        throw new Error('Hotel not found');
+    }
+    const rooms = yield room_model_1.Room.find({
+        roomId: { $in: roomIds },
+        hotel_id: hotel._id,
+    });
     // console.log('idsssss==============================', roomIds);
     // backend room data
     const backendRoomData = rooms.map(room => {
@@ -226,23 +232,6 @@ const bookings = (payload) => __awaiter(void 0, void 0, void 0, function* () {
         const totalPrice = totalRoomPrice + totalServicePrice * totalNights;
         const paybleAmount = Math.ceil(totalPrice / 2);
         const dueAmount = totalPrice - paybleAmount;
-        // const coupon = await Coupon.findOne({ code: couponCode }).session(session);
-        // if (coupon) {
-        //   if (coupon.limited > 0) {
-        //     coupon.limited -= 1;
-        //     const discountAmount = applyDiscount(
-        //       totalRoomPrice,
-        //       coupon.discount,
-        //       coupon.discountValue,
-        //     );
-        //     payload.totalPrice = discountAmount + totalServicePrice;
-        //     await coupon.save();
-        //   } else {
-        //     throw new ApiError(400, 'Coupon has reached its usage limit');
-        //   }
-        // } else {
-        //   payload.totalPrice = totalPrice;
-        // }
         // ---------------------------
         // CREATE BOOKING DATA
         // --------------------------
